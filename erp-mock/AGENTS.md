@@ -13,3 +13,5 @@ Se aplican también las [instrucciones globales](../AGENTS.md), que prevalecen a
 - Preservar el comportamiento y los contratos de la API original.
 
 Antes de modificar los archivos permitidos por la excepción global, consulta las especificaciones relevantes del backend y de seguridad en `docs/sdd/` y el ADR-0003.
+
+La sincronización de instrucciones para la rama `erp` está propuesta en `docs/sdd/08-sincronizacion.spec.md`; su script aún no existe. Se ejecutará desde la raíz y seguirá las instrucciones globales, sin recuperar código ni datos del ERP.

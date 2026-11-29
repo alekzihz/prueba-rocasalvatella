@@ -24,3 +24,13 @@ Se definió la jerarquía entre las instrucciones globales y locales, la consult
 Se ampliaron las excepciones globales de `erp-mock/` para permitir el mantenimiento de `start.sh` y `.env.example` sin secretos, además de `.http`. Las instrucciones locales indican usar `start.sh` para el arranque, variables de entorno para la configuración y `.http` para pruebas manuales; mantienen la prohibición de credenciales reales y dependencias adicionales, y la preservación de la implementación, los datos y los contratos originales del ERP.
 
 **Archivos afectados:** [AGENTS.md global](../../AGENTS.md), [AGENTS.md del ERP](../../erp-mock/AGENTS.md), [README](../../README.md) y este registro. La V3.1 no implica aprobación de implementación ni modifica la arquitectura.
+
+## 2026-11-29 — V4: propuesta de sincronización
+
+Se documentaron el flujo de ramas y una propuesta de sincronización selectiva, con rutas por componente, comprobaciones y revisión humana. Se actualizaron las instrucciones globales y la referencia local del ERP. Los scripts y la excepción necesaria para recuperar el archivo de instrucciones protegido del ERP quedan pendientes de aprobación; no se han ejecutado operaciones de sincronización.
+
+**Archivos afectados:** [propuesta V4](08-sincronizacion.spec.md), [AGENTS.md global](../../AGENTS.md), [AGENTS.md del ERP](../../erp-mock/AGENTS.md), [README](../../README.md) y este registro.
+
+## 2026-11-29 — V4.1: scripts de sincronización
+
+Por indicación del responsable se permite sincronizar `erp-mock/AGENTS.md` y se simplifican los scripts: cambian a la rama destino con el árbol limpio y recuperan adiciones y modificaciones desde `chore/ai-specs`. El de `main` excluye el README raíz; los de módulo limitan las rutas a instrucciones globales y locales y su propio script. La propuesta anterior se conserva como historial en [sincronización](08-sincronizacion.spec.md). Los scripts no se han ejecutado sobre ramas reales.

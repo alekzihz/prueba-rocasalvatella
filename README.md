@@ -1,12 +1,30 @@
-# Asistente de compras de Brezo Logística
+# Brezo Logística — Asistente de compras
 
-Proyecto para definir un asistente que ayude a consultar información relacionada con compras.
+Proyecto de gestión de compras asistida por inteligencia artificial para Brezo Logística. La solución está en fase de diseño y especificación.
 
-## Inicio del proyecto
+## Estructura del proyecto
 
-El proyecto está en fase de diseño y especificación. Antes de implementar, consulta [AGENTS.md](./AGENTS.md), que recoge las instrucciones y límites de trabajo.
+```text
+.
+├── AGENTS.md          # Instrucciones globales de desarrollo
+├── backend/           # Backend previsto; actualmente, instrucciones locales
+├── frontend/          # Interfaz prevista; actualmente, instrucciones locales
+├── mcp/               # Adaptador MCP previsto; actualmente, instrucciones locales
+├── rag/               # Prototipo existente de recuperación documental
+├── erp-mock/          # ERP simulado y API de compras
+├── docs/
+│   ├── adr/           # Decisiones arquitectónicas
+│   └── sdd/           # Especificaciones, criterios y plan de trabajo
+├── scripts/           # Scripts de sincronización entre ramas
+├── contratos/         # Contratos PDF originales
+├── politica/          # Política de compras original
+├── usuarios.json      # Usuarios de demostración
+├── config.py          # Configuración del prototipo RAG
+├── run.py             # Interfaz de línea de comandos del prototipo RAG
+└── requirements.txt   # Dependencias del prototipo RAG
+```
 
-La documentación de compras en PDF y el archivo `data del erp` se facilitarán para el proyecto. El ERP simulado está en `erp-mock/`.
+Los materiales originales pueden facilitarse por separado y no estar presentes en todos los clones. La distribución por carpetas corresponde a un monolito modular; los componentes previstos todavía no están implementados.
 
 ## Documentación para agentes
 
