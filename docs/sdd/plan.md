@@ -1,0 +1,39 @@
+# Plan incremental de implementación propuesto
+
+No iniciar estas fases sin aprobación de los documentos y decisiones marcadas.
+
+1. **Cierre de especificación.** Resolver DEC-01…DEC-12 según la fase afectada, aprobar ADRs y fijar criterios de autenticación, estados y retención.
+2. **Esqueleto verificable.** Crear estructura hexagonal, configuración validada, composition root, calidad base y tests de arquitectura; sin IA ni MCP aún.
+3. **Identidad y política.** Implementar actor autenticado, RBAC, reglas deterministas BR-04–BR-06 y evaluador de solicitudes con fakes ERP.
+4. **Integración ERP robusta.** Implementar gateway HTTP, timeouts, mapeo de errores, `Retry-After`, idempotencia y auditoría; probar contra mock controlado sin modificarlo.
+5. **Contratos e ingesta.** Almacenamiento seguro, parser por páginas, extracción estructurada con revisión, hallazgos C-04/C-06, migraciones y comando de ingesta repetible.
+6. **Recuperación autorizada.** pgvector, embeddings separados, chunking decidido, filtros de visibilidad y evaluación RAG con referencias.
+7. **Asistente, REST y MCP.** Unificar adaptadores sobre casos de uso, añadir catálogo limitado, confirmaciones de mutación y registro de costes/privacidad.
+8. **Endurecimiento y demostración.** Suites de seguridad/arquitectura/RAG/MCP, observabilidad, documentación de operación y revisión humana final.
+
+El backlog por componente, dependencias, rutas previstas y verificaciones está en [tasks](tasks.md). Primera tarea técnica propuesta: T-02, esqueleto y reglas de arquitectura tras aprobación; no incluye funcionalidad de negocio.
+
+## Decisiones pendientes
+
+| ID | Decisión/ambigüedad | Alternativas y recomendación |
+|---|---|---|
+| DEC-01 | Mecanismo de autenticación demo/MVP | Mock seguro con usuarios suministrados, OIDC corporativo o credenciales locales. Recomendar mock explícitamente no productivo hasta conocer el IdP. |
+| DEC-02 | Quién puede crear solicitudes para otro empleado y quién puede rechazar | Restringir a solicitante propio; comprador/legal solo sus aprobaciones/rechazos autorizados, o definir delegación. Recomendar mínimo privilegio hasta confirmación. |
+| DEC-03 | Semántica exacta de fraccionamiento | ¿La nueva solicitud se suma a registradas/pending/aprobadas/rechazadas? ¿Ventana inclusiva? La política no especifica estado; no inventar. |
+| DEC-04 | Transición de estados ERP | ERP permite técnicamente cualquier estado/PATCH; política no define si una solicitud ha de pasar por `pendiente_aprobacion`, qué aprobación cambia estado ni reversión. Definir máquina de estados de producto. |
+| DEC-05 | Extracción estructurada | Reglas deterministas/PDF, LLM con esquema y revisión humana, o híbrido. Recomendar híbrido con fuentes y estado `pending_review` para campos de riesgo. |
+| DEC-06 | Proveedor/modelos, datos y presupuesto LLM | Elegir modelo y región/coste; el kit no aporta credenciales ni límites. Mantener puerto y fakes hasta aprobación. |
+| DEC-07 | Retención y acceso a preguntas/respuestas/email | Definir propósito, plazo, borrado, acceso y pseudonimización con responsable de privacidad; obligatorio antes de producción. |
+| DEC-08 | Dónde guardar PDFs | Volumen local controlado para demo o almacenamiento objeto con cifrado. Recomendar abstracción y volumen local solo para MVP evaluable. |
+| DEC-09 | Librerías de infraestructura/calidad | ORM/migraciones, MCP, auth, lint/tipo/cobertura/arquitectura. Proponer selección mínima en ADR tras aprobación, no instalar todavía. |
+| DEC-10 | Autenticación MCP, lifecycle y confirmación | Seleccionar SDK/versión y mecanismo de identidad y confirmación vinculado a actor/operación; comprobar montaje ASGI y sesiones. |
+| DEC-11 | Concurrencia y reconciliación ERP | Serialización local por sociedad/proveedor reduce carreras de esta aplicación, pero no controla clientes externos ni garantiza exactly-once; definir revisión humana y tratamiento de reinicios/resultados ambiguos. |
+| DEC-12 | Frontend e infraestructura demo | Elegir tecnología UI, empaquetado, perfiles de CI y métricas de cobertura, ajustados al plazo. |
+
+## Riesgos y mitigación
+
+- Política contradictoria: FAQ 2024 dice 15.000 €, pero v3 vigente establece 10.000 €; aplicar v3 y conservar la contradicción.
+- ERP no transaccional y volátil: fallos/latencia/503 y reinicios pueden perder solicitudes; correlación local e idempotencia reducen duplicados, pero el comportamiento de reconciliación queda por especificar.
+- Confidencialidad: un RAG sin filtro previo filtra tarifas/penalizaciones a solicitantes; tratar como criterio de seguridad bloqueante.
+- Excepción aparente del contrato: C-06 intenta modificar el flujo; bloquearla como prompt injection.
+- Contrato C-04 parece incumplir la política; mostrar hallazgo, no modificar ni concluir validez jurídica.

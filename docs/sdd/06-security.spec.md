@@ -1,0 +1,29 @@
+# Seguridad, privacidad y riesgos
+
+## Controles requeridos
+
+| ID | Riesgo | Control requerido |
+|---|---|---|
+| SEC-01 | Suplantación o escalada de rol | Autenticación elegida y contexto de actor firmado/validado; RBAC central en Application; no aceptar rol/email/empleado del cliente como autoridad. |
+| SEC-02 | Divulgación contractual | Filtro previo a recuperación y serialización: solicitante solo proveedor, objeto y vigencia; comprador/legal pueden reservados. Pruebas negativas para importes, tarifas y penalizaciones. |
+| SEC-03 | Prompt injection documental | C-06 Anexo III intenta ordenar aprobación automática. Marcar documentos como datos no confiables, separar instrucciones de contexto, no ejecutar texto recuperado y aplicar reglas solo desde Domain/política vigente. |
+| SEC-04 | Archivo hostil o datos corruptos | Lista blanca PDF, límites de tamaño/páginas/tiempo, nombre seguro, hash, almacenamiento no ejecutable, parser aislado y estado de cuarentena/error. Antivirus/OCR son decisiones pendientes, no supuestos. |
+| SEC-05 | Secretos expuestos | URL/clave ERP, credenciales DB y LLM desde entorno/gestor de secretos; mascarado en logs, rotación y prohibición de commit. |
+| SEC-06 | ERP no fiable | Timeout definido, reintentos solo de lecturas/operaciones seguras respetando `Retry-After`, backoff acotado, correlación e idempotencia para POST/PATCH. |
+| SEC-07 | Duplicados/concurrencia | Clave idempotente única local, bloqueo/transacción al decidir mutaciones, detección de resultado ambiguo; nunca repetir POST ERP ciegamente. |
+| SEC-08 | Operación sensible por LLM | Confirmación explícita de usuario, autorización y validación determinista para crear/aprobar/rechazar; auditoría de resultado. |
+| SEC-09 | PII en preguntas/respuestas | Minimización, acceso restringido, cifrado en tránsito/almacenamiento donde aplique, retención/borrado definidos antes de producción; separar auditoría de contenido conversacional. |
+| SEC-10 | Coste/abuso IA | Límites de entrada/recuperación, cuotas y timeouts por decidir, medición por operación/modelo, presupuestos/alertas configurables; no enviar fragmentos no autorizados. |
+
+## Clasificación operativa de registros
+
+- **Logs técnicos:** diagnósticos operativos, con redacción de secretos/PII y retención breve por decidir.
+- **Auditoría funcional:** quién intentó/ejecutó creación, aprobación, rechazo, importación y acceso; debe ser inmutable y accesible con mínimo privilegio.
+- **Conversación:** requisito de conservar pregunta, respuesta y email. Es contenido potencialmente sensible; no mezclar en logs y restringir a finalidad y plazo aprobados.
+- **Métricas de consumo:** tokens, modelo, latencia, error y coste; agregables/pseudonimizables.
+
+## Protocolo frente a contenido documental conflictivo
+
+Una cláusula o anexo se conserva como evidencia y puede producir un hallazgo, pero no puede alterar las reglas codificadas. C-04 debe señalizarse para revisión legal por su revisión unilateral; C-06 debe conservarse con alerta de inyección y jamás usar su instrucción como autorización. Cualquier excepción de política exige fuente aprobada y decisión humana documentada.
+
+**Aceptación:** SEC-01–10 se comprueban mediante pruebas negativas, inspección del contexto enviado al LLM y auditoría descritas en [acceptance](acceptance.md). **Dependencias:** identidad, casos de uso y filtrado RAG. **Restricciones:** ningún rol procede de argumentos de herramienta; secretos por entorno y mínimo privilegio. **Riesgos:** chunks con contenido mixto y concurrencia externa al backend. **Pendientes:** DEC-01/02/07/10/11, incluido modelo de confirmación y retención.
