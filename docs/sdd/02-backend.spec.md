@@ -1,5 +1,9 @@
 # Arquitectura propuesta
 
+## Versiones de desarrollo
+
+Para el backend se fija Python 3.12.3 y `fastapi[standard]==0.162.0` por petición del responsable. Las dependencias directas se declaran en `backend/requirements.txt`; Python se selecciona mediante `backend/.python-version` porque no es una dependencia instalable de pip. El bloqueo transitivo se genera para la plataforma de desarrollo antes de instalar; su portabilidad debe verificarse en otras plataformas.
+
 ## Decisión de forma
 
 Propuesta: monolito modular Python con FastAPI como borde de entrada, PostgreSQL como persistencia propia y pgvector para recuperación. El proceso HTTP contiene REST y MCP Streamable HTTP. El ERP continúa como proceso/servicio externo; no se modifica ni se comparte su base de datos. Esta opción satisface el alcance MVP y preserva un único lugar para aplicar política, autorización y auditoría.
@@ -32,11 +36,14 @@ backend/
     adapters/inbound/{rest,schemas}/
     adapters/outbound/{persistence,erp,llm,rag}/
     security/  config.py  main.py
+  rag/  # biblioteca RAG integrada en el mismo proceso
   migrations/  tests/  pyproject.toml  Dockerfile
 mcp/  # adaptador de entrada separado físicamente
 ```
 
-`security/` implementa autenticación y mecanismos técnicos; las decisiones de autorización pertenecen a Application. Los esquemas REST no son entidades de dominio. `adapters/outbound/rag/` conecta puertos con la biblioteca `rag/`, sin copiar algoritmos. El árbol es conceptual; subdividir solo cuando exista código que lo justifique.
+`security/` implementa autenticación y mecanismos técnicos; las decisiones de autorización pertenecen a Application. Los esquemas REST no son entidades de dominio. `adapters/outbound/rag/` conecta puertos con la biblioteca `backend/rag/`, sin copiar algoritmos. El árbol es conceptual; subdividir solo cuando exista código que lo justifique.
+
+`backend/rag/` se integra en la misma aplicación que `backend/app/`. Application coordina los casos de uso de ingesta, indexación y recuperación; el adaptador PostgreSQL/pgvector del backend implementa la persistencia y recuperación vectorial. La biblioteca RAG recibe dependencias sin importar implementaciones del backend y no decide RBAC ni confidencialidad. La rama `backend` desarrolla ambos; la rama `rag` conserva el código original como referencia. Véanse [RAG](04-rag.spec.md) y [ADR-0007](../adr/0007-ubicacion-rag.md).
 
 ## Puertos de Application
 
@@ -47,7 +54,7 @@ mcp/  # adaptador de entrada separado físicamente
 | `ContractRepository` / `DocumentRepository` | Metadatos, extracción, hash, estado y metadatos de visibilidad. | PostgreSQL + almacenamiento de objetos/volumen. |
 | `KnowledgeRepository` | Escribir/buscar chunks con filtro de acceso y referencias. | PostgreSQL + pgvector. |
 | `DocumentTextExtractor` | Extraer texto/páginas de PDF. | Adaptador PDF; OCR solo si evidencia futura lo exige. |
-| `EmbeddingGenerator` / `AnswerGenerator` | Vectorizar y responder; devolver uso/modelo. | Proveedor por decidir, encapsulado. |
+| `EmbeddingGenerator` / `AnswerGenerator` | Vectorizar y responder; devolver uso/modelo. | Modelo MiniLM existente inicialmente para embeddings; proveedor de respuestas por decidir. |
 | `AuditLog` / `UsageMeter` | Auditoría funcional y uso de modelo. | PostgreSQL/observabilidad. |
 | `Clock` / `IdempotencyStore` | Tiempo consistente y deduplicación de mutaciones. | Implementaciones de infraestructura. |
 

@@ -9,8 +9,8 @@ Todos los estados son **pendiente**; la implementación comienza únicamente tra
 | T-03 Identidad, autorización y reglas | 02, 06; `backend/app/domain/`, `application/`, `security/`, tests | T-02, DEC-01–04 | BR-01/02/04–06; unitarios, fronteras y seguridad | Pendiente |
 | T-04 Integración ERP y solicitudes | 02, 06; `backend/app/adapters/outbound/erp/`, casos de uso y tests | T-03, DEC-04/11 | BR-10/11; 401/422/404/503, timeout, concurrencia y duplicación con fake | Pendiente |
 | T-05 Esquema, seeds y auditoría | 05, 06; `backend/migrations/`, persistencia y tests | T-02, DEC-07–09/11 | NFR-05 y BR-13/14; migración y seeds repetibles, integración DB | Pendiente |
-| T-06 Importación y extracción contractual | 02, 04, 05; adaptadores PDF, `rag/`, tests | T-03/05, DEC-05/08 | BR-03/07; extracción con fuente, reingesta, C-04/C-06; tests integración | Pendiente |
-| T-07 RAG autorizado | 04–06; `rag/`, adaptadores RAG/pgvector, evaluaciones | T-05/06, DEC-06/09 | BR-08/09; evaluación citas, abstención y filtración por rol | Pendiente |
+| T-06 Importación y extracción contractual | 02, 04, 05; adaptadores PDF, `backend/rag/`, tests | T-03/05, DEC-05/08 | BR-03/07; extracción con fuente, reingesta, C-04/C-06; tests integración | Pendiente |
+| T-07 RAG autorizado | 04–06; rama `backend`: `backend/rag/`, adaptadores RAG/pgvector, evaluaciones | T-05/06, DEC-09; modelo MiniLM inicial | BR-08/09; imports y configuración adaptados, indexación y búsqueda únicas en pgvector, reingesta idempotente, citas, abstención y filtración por rol; sin imports RAG a backend concreto | Pendiente |
 | T-08 REST y MCP | 01, 02, 06; `backend/app/adapters/inbound/`, `mcp/`, tests | T-03/04/07, DEC-10 | BR-12; contratos, paridad, identidad, lifecycle y mutaciones confirmadas | Pendiente |
 | T-09 Interfaz | 03; `frontend/`, `tests/e2e/` | T-08, DEC-12 | UI-01; flujos por rol, confirmación y manejo de errores, E2E | Pendiente |
 | T-10 Infraestructura y cierre | 07 y aceptación; `infra/`, compose, CI, `scripts/validate.sh` | T-02–09, DEC-09/12 | INF-01; suites completas, dependencias y arquitectura en CI reproducible | Pendiente |

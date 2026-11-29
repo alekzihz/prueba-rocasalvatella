@@ -6,7 +6,7 @@
 
 ## Flujo
 
-`chore/ai-specs` mantiene SDD, ADR, instrucciones de agentes y herramientas autorizadas. Las ramas `erp`, `backend`, `frontend`, `rag`, `mcp` integran su componente; `main` integra el conjunto estable. Desde la rama de componente: sincronizar, consultar instrucciones, crear rama temporal, implementar requisitos aprobados, probar y abrir PR al componente; después de validar compatibilidad, PR a `main`. Ninguna de esas acciones Git se automatiza por esta propuesta.
+`chore/ai-specs` mantiene SDD, ADR, instrucciones de agentes y herramientas autorizadas. Las ramas `erp`, `backend`, `frontend` y `mcp` integran su componente; `backend` abarca además la adaptación de `backend/rag/`. La rama `rag` conserva el código original en `rag/` como referencia y no se modifica para esa adaptación; `main` integra el conjunto estable. Desde la rama de componente: sincronizar, consultar instrucciones, crear rama temporal, implementar requisitos aprobados, probar y abrir PR al componente; después de validar compatibilidad, PR a `main`. Ninguna de esas acciones Git se automatiza por esta propuesta.
 
 ## Scripts propuestos
 

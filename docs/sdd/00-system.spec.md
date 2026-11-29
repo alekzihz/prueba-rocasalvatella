@@ -80,10 +80,9 @@ tech-test/
 ├── AGENTS.md  CLAUDE.md  README.md
 ├── docs/{adr,sdd}/
 ├── mcp/                 # adaptador de entrada, mismo proceso
-├── backend/             # núcleo y adaptadores
+├── backend/             # núcleo, adaptadores y biblioteca rag/
 ├── frontend/            # interfaz
 ├── erp-mock/            # sistema externo intacto
-├── rag/                 # biblioteca reutilizable existente
 ├── materials/           # organización futura, sin mover originales ahora
 ├── infra/  scripts/validate.sh  tests/e2e/
 ├── .github/workflows/ci.yml  .env.example  .gitignore  docker-compose.yml

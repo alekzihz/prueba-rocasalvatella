@@ -34,3 +34,11 @@ Se documentaron el flujo de ramas y una propuesta de sincronización selectiva, 
 ## 2026-11-29 — V4.1: scripts de sincronización
 
 Por indicación del responsable se permite sincronizar `erp-mock/AGENTS.md` y se simplifican los scripts: cambian a la rama destino con el árbol limpio y recuperan adiciones y modificaciones desde `chore/ai-specs`. El de `main` excluye el README raíz; los de módulo limitan las rutas a instrucciones globales y locales y su propio script. La propuesta anterior se conserva como historial en [sincronización](08-sincronizacion.spec.md). Los scripts no se han ejecutado sobre ramas reales.
+
+## Refinamiento RAG y backend
+
+Se documenta la biblioteca `rag/` integrada en el proceso del backend, la persistencia y búsqueda productiva en pgvector, el modelo de embeddings inicial y la responsabilidad de la rama `backend` sobre ambos directorios. La rama `rag` queda como referencia original. Detalles en [RAG](04-rag.spec.md) y [ADR-0006](../adr/0006-integracion-rag.md). La sección de dependencias y ejecución queda pendiente de completar por el responsable.
+
+## Ubicación de RAG dentro de backend
+
+Por decisión posterior del responsable, la copia que se adaptará en la rama `backend` se ubica en `backend/rag/`; la rama `rag` mantiene el original en `rag/`. Se conserva el historial previo y se registra el cambio en [ADR-0007](../adr/0007-ubicacion-rag.md). Queda pendiente adaptar imports y configuración en el código de la rama `backend`.

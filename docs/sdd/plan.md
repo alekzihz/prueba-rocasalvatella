@@ -7,7 +7,7 @@ No iniciar estas fases sin aprobación de los documentos y decisiones marcadas.
 3. **Identidad y política.** Implementar actor autenticado, RBAC, reglas deterministas BR-04–BR-06 y evaluador de solicitudes con fakes ERP.
 4. **Integración ERP robusta.** Implementar gateway HTTP, timeouts, mapeo de errores, `Retry-After`, idempotencia y auditoría; probar contra mock controlado sin modificarlo.
 5. **Contratos e ingesta.** Almacenamiento seguro, parser por páginas, extracción estructurada con revisión, hallazgos C-04/C-06, migraciones y comando de ingesta repetible.
-6. **Recuperación autorizada.** pgvector, embeddings separados, chunking decidido, filtros de visibilidad y evaluación RAG con referencias.
+6. **Recuperación autorizada.** En la rama `backend`, adaptar la biblioteca `backend/rag/`, sus imports y configuración y los adaptadores backend: pgvector, embeddings separados con el modelo existente inicialmente, filtros de visibilidad y evaluación RAG con referencias. La rama `rag` queda como referencia original.
 7. **Asistente, REST y MCP.** Unificar adaptadores sobre casos de uso, añadir catálogo limitado, confirmaciones de mutación y registro de costes/privacidad.
 8. **Endurecimiento y demostración.** Suites de seguridad/arquitectura/RAG/MCP, observabilidad, documentación de operación y revisión humana final.
 
@@ -22,7 +22,7 @@ El backlog por componente, dependencias, rutas previstas y verificaciones está 
 | DEC-03 | Semántica exacta de fraccionamiento | ¿Qué solicitudes anteriores deben incluirse en la suma según su estado? ¿Cómo se interpreta exactamente la frontera de los últimos 30 días naturales? La política no especifica estos detalles; no inventar. |
 | DEC-04 | Transición de estados ERP | ERP permite técnicamente cualquier estado/PATCH; política no define si una solicitud ha de pasar por `pendiente_aprobacion`, qué aprobación cambia estado ni reversión. Definir máquina de estados de producto. |
 | DEC-05 | Extracción estructurada | Reglas deterministas/PDF, LLM con esquema y revisión humana, o híbrido. Recomendar híbrido con fuentes y estado `pending_review` para campos de riesgo. |
-| DEC-06 | Proveedor/modelos, datos y presupuesto LLM | Elegir modelo y región/coste; el kit no aporta credenciales ni límites. Mantener puerto y fakes hasta aprobación. |
+| DEC-06 | Proveedor/modelo de respuestas, datos y presupuesto LLM | Elegir modelo y región/coste; mantener puerto y fakes hasta aprobación. Para embeddings se conserva inicialmente `paraphrase-multilingual-MiniLM-L12-v2`, salvo incompatibilidad justificada. |
 | DEC-07 | Retención y acceso a preguntas/respuestas/email | Definir propósito, plazo, borrado, acceso y pseudonimización con responsable de privacidad; obligatorio antes de producción. |
 | DEC-08 | Dónde guardar PDFs | Volumen local controlado para demo o almacenamiento objeto con cifrado. Recomendar abstracción y volumen local solo para MVP evaluable. |
 | DEC-09 | Librerías de infraestructura/calidad | ORM/migraciones, MCP, auth, lint/tipo/cobertura/arquitectura. Proponer selección mínima en ADR tras aprobación, no instalar todavía. |
