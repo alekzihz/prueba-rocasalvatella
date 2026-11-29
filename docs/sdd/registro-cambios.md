@@ -1,0 +1,26 @@
+# Registro de aclaraciones de especificación
+
+## 2026-11-29 — Política de compras y criterios de aceptación
+
+**Motivo:** distinguir los requisitos de la política v3 de las propuestas de comportamiento y pruebas de la aplicación. Fuente: `politica/Politica_de_compras_Brezo_Logistica_v3.pdf`, secciones 1–6; los ejemplos contractuales proceden de los PDFs C-01 a C-06.
+
+- **BR-01/02:** se aclaró que el rol indicado en una petición o herramienta no concede permisos adicionales. Este criterio procede del encargo técnico, no de la política de compras.
+- **BR-04/05:** se detallaron los umbrales sin IVA y la aprobación de comprador para proveedores no homologados, junto con las aprobaciones aplicables por importe.
+- **BR-06:** se precisó que las solicitudes anteriores del mismo proveedor y sociedad se suman a la nueva; la suma no implica por sí sola un cambio de nivel. DEC-03 conserva pendientes la frontera temporal y los estados de las solicitudes anteriores que se incluyen.
+- **BR-07:** se separaron las reglas contractuales de la propuesta de identificar y presentar hallazgos con referencias. La revisión legal antes de cada renovación automática con importe anual superior a 50.000 € sigue siendo una exigencia de la política.
+- **C-04:** se propone señalar la cláusula de revisión unilateral para revisión humana; la política no indica el mecanismo de señalización ni asigna expresamente esa revisión a legal. La regla de revisión legal de renovaciones es independiente.
+- **BR-08/09:** se distinguió la confidencialidad exigida por la política de las referencias documentales requeridas por el encargo.
+
+**Archivos actualizados:** [criterios de aceptación](acceptance.md), [especificación de sistema](00-system.spec.md), [seguridad](06-security.spec.md), [plan y decisiones pendientes](plan.md) y [README](../../README.md). Este registro documenta aclaraciones; no aprueba decisiones pendientes ni modifica la política original.
+
+## 2026-11-29 — V3: gobernanza de agentes
+
+Se definió la jerarquía entre las instrucciones globales y locales, la consulta de contexto relevante y el control del alcance. Se creó el archivo local de `erp-mock/` con autorización expresa; la excepción de mantenimiento de `.http` permanece en las instrucciones globales. Los archivos locales de backend, frontend, MCP y RAG se dejan previstos hasta que existan sus directorios. El README resume las tres iteraciones de esta rama.
+
+**Archivos actualizados:** [AGENTS.md global](../../AGENTS.md), [AGENTS.md del ERP](../../erp-mock/AGENTS.md) y [README](../../README.md). No se modifican las decisiones arquitectónicas ni se aprueba la implementación.
+
+## 2026-11-29 — V3.1: instrucciones del ERP
+
+Se ampliaron las excepciones globales de `erp-mock/` para permitir el mantenimiento de `start.sh` y `.env.example` sin secretos, además de `.http`. Las instrucciones locales indican usar `start.sh` para el arranque, variables de entorno para la configuración y `.http` para pruebas manuales; mantienen la prohibición de credenciales reales y dependencias adicionales, y la preservación de la implementación, los datos y los contratos originales del ERP.
+
+**Archivos afectados:** [AGENTS.md global](../../AGENTS.md), [AGENTS.md del ERP](../../erp-mock/AGENTS.md), [README](../../README.md) y este registro. La V3.1 no implica aprobación de implementación ni modifica la arquitectura.

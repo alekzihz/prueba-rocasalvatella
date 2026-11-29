@@ -6,7 +6,11 @@ El repositorio está en fase de diseño y especificación. No se debe implementa
 
 ## Límites innegociables
 
-- No modificar `erp-mock/`, `contratos/`, `politica/`, `usuarios.json`, ni los datos originales del ERP.
+- No modificar `erp-mock/`, salvo:
+  - `erp-mock/.http`: solicitudes HTTP de prueba.
+  - `erp-mock/start.sh`: arranque local del servidor.
+  - `erp-mock/.env.example`: configuración de ejemplo sin secretos.
+- No modificar la implementación original ni los datos del ERP, ni `contratos/`, `politica/` o `usuarios.json`.
 - Integrar el ERP exclusivamente por su API REST, con `X-API-Key` y configuración desde entorno.
 - Mantener las dependencias dirigidas al núcleo: `domain` no importa FastAPI, ORM, MCP, HTTP ni SDKs de IA.
 - REST, MCP y herramientas del asistente llaman a los mismos casos de uso y autorizadores de Application.
@@ -15,11 +19,22 @@ El repositorio está en fase de diseño y especificación. No se debe implementa
 
 ## Forma de trabajar
 
-1. Leer y actualizar primero la especificación afectada en `docs/sdd/` y los ADR pertinentes.
-2. Mantener trazabilidad requisito → criterio de aceptación → tarea → prueba.
-3. Añadir tests que demuestren reglas documentadas, no pruebas que solo reflejen la implementación.
-4. No introducir una dependencia o infraestructura nueva sin necesidad documentada y aprobación cuando sea una decisión pendiente.
-5. Preservar referencias documentales (documento, página, hash y fragmento) en todo flujo RAG.
+1. Antes de modificar, identificar el directorio de trabajo y la raíz del repositorio; consultar este archivo y los `AGENTS.md` aplicables a las rutas afectadas.
+2. Consultar las instrucciones locales del módulo y solo las especificaciones de `docs/sdd/` y ADR relevantes; actualizar primero la especificación afectada y los ADR pertinentes cuando corresponda. Cargar instrucciones de otros módulos solo si la tarea lo requiere.
+3. Limitar las modificaciones al alcance solicitado; solicitar autorización antes de modificar otros componentes.
+4. Mantener trazabilidad requisito → criterio de aceptación → tarea → prueba.
+5. Añadir tests que demuestren reglas documentadas, no pruebas que solo reflejen la implementación.
+6. No introducir una dependencia o infraestructura nueva sin necesidad documentada y aprobación cuando sea una decisión pendiente.
+7. Preservar referencias documentales (documento, página, hash y fragmento) en todo flujo RAG.
+
+## Jerarquía y contexto
+
+Este archivo establece la arquitectura, gobernanza y límites compartidos de todo el repositorio. Abrir un módulo como workspace no invalida estas instrucciones. Los archivos locales las complementan; no pueden levantar sus restricciones. Ante una contradicción, prevalecen las instrucciones globales.
+
+- Existente: [erp-mock/AGENTS.md](erp-mock/AGENTS.md).
+- Previstos, cuando existan sus directorios: `backend/AGENTS.md`, `frontend/AGENTS.md`, `mcp/AGENTS.md` y `rag/AGENTS.md`. No son archivos existentes ni se crean únicamente para esta gobernanza.
+
+Las reglas compartidas se mantienen aquí; los archivos locales deben referenciarlas y recoger únicamente el contexto específico de su módulo.
 
 ## Convenciones previstas tras aprobación
 
