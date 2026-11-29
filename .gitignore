@@ -1,0 +1,8 @@
+# Entorno local
+.env
+.venv/
+venv/
+
+# Artefactos de Python
+__pycache__/
+*.py[cod]
