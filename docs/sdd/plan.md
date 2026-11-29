@@ -19,7 +19,7 @@ El backlog por componente, dependencias, rutas previstas y verificaciones está 
 |---|---|---|
 | DEC-01 | Mecanismo de autenticación demo/MVP | Mock seguro con usuarios suministrados, OIDC corporativo o credenciales locales. Recomendar mock explícitamente no productivo hasta conocer el IdP. |
 | DEC-02 | Quién puede crear solicitudes para otro empleado y quién puede rechazar | Restringir a solicitante propio; comprador/legal solo sus aprobaciones/rechazos autorizados, o definir delegación. Recomendar mínimo privilegio hasta confirmación. |
-| DEC-03 | Semántica exacta de fraccionamiento | ¿La nueva solicitud se suma a registradas/pending/aprobadas/rechazadas? ¿Ventana inclusiva? La política no especifica estado; no inventar. |
+| DEC-03 | Semántica exacta de fraccionamiento | ¿Qué solicitudes anteriores deben incluirse en la suma según su estado? ¿Cómo se interpreta exactamente la frontera de los últimos 30 días naturales? La política no especifica estos detalles; no inventar. |
 | DEC-04 | Transición de estados ERP | ERP permite técnicamente cualquier estado/PATCH; política no define si una solicitud ha de pasar por `pendiente_aprobacion`, qué aprobación cambia estado ni reversión. Definir máquina de estados de producto. |
 | DEC-05 | Extracción estructurada | Reglas deterministas/PDF, LLM con esquema y revisión humana, o híbrido. Recomendar híbrido con fuentes y estado `pending_review` para campos de riesgo. |
 | DEC-06 | Proveedor/modelos, datos y presupuesto LLM | Elegir modelo y región/coste; el kit no aporta credenciales ni límites. Mantener puerto y fakes hasta aprobación. |

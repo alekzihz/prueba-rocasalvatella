@@ -6,7 +6,7 @@
 
 | Material | Hallazgo relevante |
 |---|---|
-| `README.md` | Declara que los materiales pueden ser incompletos o contradictorios y exige dejar constancia. |
+| `README.md` | Describe el estado del proyecto y enlaza las instrucciones de trabajo. El README inicial del kit advertía de materiales incompletos o contradictorios. |
 | `politica/Politica_de_compras_Brezo_Logistica_v3.pdf` | Política vigente v3.0, 1 página; define reglas BR-04 a BR-08. |
 | `contratos/C-01`…`C-06` | Seis contratos PDF de una página, todos con texto extraíble. Contienen datos reservados y condiciones a analizar. |
 | `usuarios.json` | Cuatro usuarios demo y roles: E-01/E-02 solicitante, E-03 comprador, E-04 legal; el mecanismo de autenticación queda por decidir. |
@@ -22,9 +22,9 @@
 | BR-02 | Autorizar solicitante, comprador y legal según acción; no confiar en rol aportado por cliente/LLM. | Encargo; usuarios |
 | BR-03 | Admitir carga/importación de contratos PDF, conservar documento y extraer información estructurada con procedencia. | Encargo; contratos |
 | BR-04 | Solo permitir solicitudes para proveedores existentes en ERP. Los no homologados requieren aprobación de comprador con cualquier importe. | Política §2 |
-| BR-05 | Para homologado: hasta 10.000 € se registra sin aprobación previa; >10.000 € y ≤50.000 € requiere comprador; >50.000 € requiere comprador y legal. Importes sin IVA; en recurrente, anual. | Política §3 |
-| BR-06 | Para calcular BR-05, sumar solicitudes de la misma sociedad y proveedor de los últimos 30 días naturales; impedir fraccionamiento. | Política §4 |
-| BR-07 | Detectar en contratos cláusulas de revisión unilateral sin aceptación; revisar por legal cada renovación automática con importe anual >50.000 €. | Política §5 |
+| BR-05 | Hasta 10.000 € con proveedor homologado se registra sin aprobación previa; >10.000 € y ≤50.000 € requiere comprador; >50.000 € requiere comprador y legal. Los niveles por importe se aplican con independencia de la homologación, junto con BR-04. Importes sin IVA; para servicios recurrentes, importe anual. | Política §§2–3 |
+| BR-06 | Para determinar el nivel de aprobación, sumar a la nueva solicitud las solicitudes del mismo proveedor registradas por la misma sociedad en los últimos 30 días naturales; la política prohíbe fraccionar compras para eludir aprobaciones. La frontera temporal y los estados incluidos están pendientes de DEC-03. | Política §4 |
+| BR-07 | La política no acepta cláusulas que permitan revisar precios unilateralmente sin aceptación expresa del cliente; los contratos con renovación automática e importe anual >50.000 € deben ser revisados por legal antes de cada renovación. Propuesta de aplicación: identificar estas condiciones y presentar hallazgos con referencia documental para revisión humana. | Política §5; propuesta de aplicación |
 | BR-08 | Solicitantes solo consultan proveedor, objeto y vigencia; comprador/legal pueden consultar importes, tarifas y penalizaciones. | Política §6 |
 | BR-09 | Ingerir, fragmentar, generar embeddings y recuperar contratos y política, preservando documento/página/metadatos; responder con referencias. | Encargo; RAG existente |
 | BR-10 | Integrar con ERP REST usando `X-API-Key` y configuración de entorno; no duplicar entidades maestras ni solicitudes sin necesidad. | Encargo; ERP README/código |
