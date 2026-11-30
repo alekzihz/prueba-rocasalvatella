@@ -32,6 +32,10 @@ No usar `.index/`, `.npy` ni JSON como almacenamiento vectorial de producción. 
 
 ## Flujo propuesto
 
+### Ubicación de archivos de la demo
+
+Por decisión del responsable, los archivos originales procesados se guardarán físicamente en el servidor bajo `backend/data/contratos/` o `backend/data/politica/`; PostgreSQL conservará sus metadatos, referencias, fragmentos y vectores. La ingesta copiará los originales del kit sin alterarlos ni eliminarlos. La ruta de almacenamiento se configurará en el adaptador, fuera de Domain; no se aceptarán rutas arbitrarias aportadas por un cliente. La base y el almacenamiento deben mantenerse protegidos y respaldarse conjuntamente.
+
 ### Carga e ingesta de documentos
 
 Se definen dos flujos de entrada relacionados pero independientes:
