@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acceso Corporativo — Brezo Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#171D1B',
+        'on-background': '#F1F3EE',
+        'surface': '#222B27',
+        'on-surface': '#F1F3EE',
+        'surface-elevated': '#2C3631',
+        'on-surface-elevated': '#F1F3EE',
+        'surface-hover': '#323D37',
+        'border': '#39443E',
+        'border-subtle': '#2D3732',
+        'text-primary': '#F1F3EE',
+        'text-secondary': '#A4ADA7',
+        'text-muted': '#959F99',
+        'primary': '#A4B5A0',
+        'on-primary': '#171D1B',
+        'primary-hover': '#B4C4B0',
+        'primary-muted': '#2A352E',
+        'on-primary-muted': '#A4B5A0',
+        'secondary': '#708B79',
+        'on-secondary': '#171D1B',
+        'ai-accent': '#B2A0B7',
+        'on-ai-accent': '#171D1B',
+        'ai-surface': '#29262E',
+        'on-ai-surface': '#F1F3EE',
+        'ai-border': '#3F3A47',
+        'success': '#86B59A',
+        'on-success': '#171D1B',
+        'success-surface': '#1E2C25',
+        'warning': '#D4B477',
+        'on-warning': '#171D1B',
+        'warning-surface': '#2E281D',
+        'error': '#CE8D8D',
+        'on-error': '#171D1B',
+        'error-surface': '#2E2020',
+        'info': '#8FA9C5',
+        'on-info': '#171D1B',
+        'info-surface': '#1F2832',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'interactive': '150ms',
+        'panel-transition': '220ms',
+      },
+      transitionDelay: {
+        'interactive': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'interactive': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top corporate bar -->
+    <header class="flex items-center justify-between max-w-6xl w-full mx-auto">
+      <div class="flex items-center gap-sm">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="26" height="26" rx="7" fill="#222B27" stroke="#39443E" stroke-width="1.5"></rect>
+          <path d="M8 9H15.5C17.433 9 19 10.567 19 12.5C19 13.7 18.4 14.75 17.5 15.35C18.65 15.95 19.5 17.1 19.5 18.5C19.5 20.433 17.933 22 16 22H8V9Z" stroke="#A4B5A0" stroke-width="1.6" stroke-linejoin="round"></path>
+          <path d="M8 15.5H16" stroke="#708B79" stroke-width="1.6"></path>
+        </svg>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Brezo Logística S.A.</span>
+      </div>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">SSO Corporativo · v2.4</span>
+    </header>
+
+    <!-- Centered authentication card -->
+    <main class="flex-1 flex items-center justify-center py-xl">
+      <section class="w-full max-w-md bg-surface border border-border rounded-lg p-xl flex flex-col gap-lg">
+        <!-- Brand Header -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center gap-sm">
+            <div class="w-10 h-10 rounded bg-surface-elevated border border-border flex items-center justify-center">
+              <svg width="22" height="22" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <path d="M7 8H15.5C17.7 8 19.5 9.8 19.5 12C19.5 13.3 18.8 14.5 17.8 15.1C19.1 15.7 20 17 20 18.6C20 20.8 18.2 22.6 16 22.6H7V8Z" stroke="#A4B5A0" stroke-width="1.8" stroke-linejoin="round"></path>
+                <path d="M7 15.2H16.5" stroke="#708B79" stroke-width="1.8"></path>
+              </svg>
+            </div>
+            <div>
+              <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-text-primary">Brezo Workspace</h1>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Plataforma interna de compras y contratos</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authentication Error State (toggleable for demo, visible when triggered) -->
+        <div id="auth-error-banner" role="alert" class="hidden bg-error-surface border border-error/40 rounded p-md flex items-start gap-sm">
+          <i data-lucide="alert-circle" class="w-4 h-4 text-error shrink-0 mt-0.5" aria-hidden="true"></i>
+          <div class="flex flex-col gap-xs">
+            <p data-design-text-token="label-md" class="font-label text-label-md text-error">Error de autenticación</p>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-primary">
+              El correo electrónico o la contraseña no coinciden con un usuario activo de Brezo Logística S.A.
+            </p>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="flex flex-col gap-md" novalidate>
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Correo electrónico corporativo</span>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="absolute left-3 text-text-muted pointer-events-none flex items-center">
+                <i data-lucide="mail" class="w-4 h-4"></i>
+              </span>
+              <input id="email-input" type="email" value="elena.navarro@brezo-logistica.es" placeholder="nombre.apellido@brezo-logistica.es" autocomplete="username" class="w-full rounded bg-surface-elevated border border-border pl-9 pr-md py-sm text-body-md text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-interactive">
+            </div>
+          </label>
+
+          <!-- Password Field -->
+          <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Contraseña</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Gestión vía directorio interno</span>
+            </div>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="absolute left-3 text-text-muted pointer-events-none flex items-center">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </span>
+              <input id="password-input" type="password" value="••••••••••••" placeholder="Introduce tu contraseña" autocomplete="current-password" class="w-full rounded bg-surface-elevated border border-border pl-9 pr-10 py-sm text-body-md text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-colors duration-interactive">
+              <button type="button" id="toggle-password" aria-label="Mostrar u ocultar contraseña" class="absolute right-3 text-text-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </label>
+
+          <!-- Submit Button (with loading state support) -->
+          <!-- COMPONENT: button-primary -->
+          <button id="login-submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="mt-sm w-full inline-flex items-center justify-center gap-sm px-md py-2.5 rounded bg-primary text-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface transition-colors duration-interactive ease-interactive">
+            <i id="login-spinner" data-lucide="loader-2" class="w-4 h-4 animate-spin hidden" aria-hidden="true"></i>
+            <span id="login-btn-text" data-design-text-token="label-lg" class="font-label text-label-lg">Iniciar sesión</span>
+          </button>
+        </form>
+
+        <!-- State preview controls for design review -->
+        <div class="pt-md border-t border-border-subtle flex items-center justify-between gap-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted">Vista de estados:</span>
+          <div class="flex items-center gap-xs">
+            <button type="button" id="btn-state-default" class="px-2 py-1 rounded text-label-sm bg-surface-elevated border border-border text-text-secondary hover:text-text-primary transition-colors duration-interactive">Normal</button>
+            <button type="button" id="btn-state-error" class="px-2 py-1 rounded text-label-sm bg-surface-elevated border border-border text-text-secondary hover:text-error transition-colors duration-interactive">Error</button>
+            <button type="button" id="btn-state-loading" class="px-2 py-1 rounded text-label-sm bg-surface-elevated border border-border text-text-secondary hover:text-primary transition-colors duration-interactive">Cargando</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-md text-text-muted border-t border-border-subtle pt-md">
+      <p data-design-text-token="body-sm" class="font-body text-body-sm">Acceso restringido a personal autorizado de Brezo Logística S.A.</p>
+      <p data-design-text-token="mono-sm" class="font-mono text-mono-sm">Conexión cifrada · TLS 1.3</p>
+    </footer>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      const errorBanner = document.getElementById('auth-error-banner');
+      const submitBtn = document.getElementById('login-submit');
+      const spinner = document.getElementById('login-spinner');
+      const btnText = document.getElementById('login-btn-text');
+      const emailInput = document.getElementById('email-input');
+      const passwordInput = document.getElementById('password-input');
+      const togglePassword = document.getElementById('toggle-password');
+
+      togglePassword.addEventListener('click', () => {
+        passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
+      });
+
+      function setState(mode) {
+        errorBanner.classList.add('hidden');
+        spinner.classList.add('hidden');
+        submitBtn.disabled = false;
+        btnText.textContent = 'Iniciar sesión';
+        emailInput.classList.remove('border-error');
+        passwordInput.classList.remove('border-error');
+
+        if (mode === 'error') {
+          errorBanner.classList.remove('hidden');
+          emailInput.classList.add('border-error');
+          passwordInput.classList.add('border-error');
+        } else if (mode === 'loading') {
+          spinner.classList.remove('hidden');
+          submitBtn.disabled = true;
+          btnText.textContent = 'Verificando credenciales...';
+        }
+      }
+
+      document.getElementById('btn-state-default').addEventListener('click', () => setState('default'));
+      document.getElementById('btn-state-error').addEventListener('click', () => setState('error'));
+      document.getElementById('btn-state-loading').addEventListener('click', () => setState('loading'));
+
+      document.getElementById('login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        setState('loading');
+        setTimeout(() => {
+          window.location.href = '../dashboard/ControlOperativo.html';
+        }, 650);
+      });
+    });
+  </script>
+
+
+</body></html>
