@@ -1,0 +1,5 @@
+# Python 3.12.3; selección del intérprete en .python-version.
+# Dependencias directas; bloqueo transitivo en requirements.lock.
+fastapi[standard]==0.162.0
+pydantic==2.14.4
+mcp==2.3.0

@@ -3,7 +3,8 @@
 from pathlib import Path
 
 # Rutas
-BASE_DIR = Path(__file__).resolve().parent
+# El prototipo se ejecuta desde backend/rag; los materiales siguen en la raíz.
+BASE_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = BASE_DIR / "politica"
 INDEX_DIR = BASE_DIR / ".index"
 INDEX_EMBEDDINGS_PATH = INDEX_DIR / "embeddings.npy"
