@@ -1,5 +1,7 @@
 # ADR-0005: Organización del monorepo y composición MCP
 
+**Nota histórica:** [ADR-0008](0008-monorepo-mcp-rag.md) actualiza la ubicación física de MCP y la estrategia de ramas; los demás principios de composición se conservan.
+
 **Estado:** propuesto · **Fecha:** 2026-11-29 · **Relaciona:** ADR-0001, lo precisa sin sustituir su decisión de monolito.
 
 La iteración 02 cambia el árbol conceptual anterior `src/brezo_procurement/`: el núcleo pasa a `backend/app/`, el adaptador MCP se ubica físicamente en `mcp/` con paquete Python `brezo_mcp`, y `rag/` permanece como biblioteca. El composition root construye y monta MCP en el mismo proceso ASGI y contenedor. La separación física no implica servicios independientes. Se evita llamar al paquete local `mcp` para no ocultar el SDK oficial.
