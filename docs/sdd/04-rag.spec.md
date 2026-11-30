@@ -7,7 +7,7 @@
 | `loaders.py` | pypdf por página; DOCX, TXT y MD; omite páginas PDF vacías. | Reutilizar extracción con errores y procedencia; detectar ausencia de texto, sin OCR supuesto. |
 | `chunking.py` | Ventanas de 800 caracteres, solapamiento 100 (`config.py`), sin límites semánticos. | Reutilizar como baseline; evaluar segmentación por cláusula/página y evitar fragmentos de visibilidad mixta. |
 | `embeddings.py` | `sentence-transformers`, modelo `paraphrase-multilingual-MiniLM-L12-v2`, vectores normalizados float32, carga cacheada. | Mantener inicialmente el modelo; encapsularlo tras el puerto de embeddings y registrar versión/dimensión. Cambiarlo solo ante incompatibilidad justificada. |
-| `index.py` | Recorre solo `politica/`, genera chunks con documento/página/posición, NumPy `.npy` y JSON `.index/`; firma tamaño/mtime. | Sustituir almacenamiento por puerto/pgvector, hash de contenido y pipeline versionado; añadir contratos y clasificación segura. No confiar en firma mtime ni índice previo. |
+| `index.py` | Recorre solo `politica/`, genera chunks con documento/página/posición, NumPy `.npy` y JSON `.index/`; firma tamaño/mtime. | Sustituir almacenamiento por puerto/pgvector, hash de contenido y pipeline versionado; admitir ingesta de archivos autorizados de `contratos/` y `politica/`, con clasificación segura. No confiar en firma mtime ni índice previo. |
 | `retriever.py` | Producto matricial coseno y top-k 5 con NumPy, sin filtro de permisos. | Sustituir búsqueda por puerto vectorial con filtro obligatorio previo; conservar baseline para evaluación aislada. |
 | `display.py`, `run.py` | Presentación Rich y CLI que reindexa automáticamente. | Mantener como prototipo separado hasta decidir retirada; no usar como punto de entrada de producción. |
 
@@ -29,6 +29,17 @@ Dependencias existentes: pypdf, python-docx, numpy, sentence-transformers, torch
 No usar `.index/`, `.npy` ni JSON como almacenamiento vectorial de producción. Los archivos del prototipo se conservan como referencia hasta acordar su retirada; no se ejecutan como una segunda ruta productiva.
 
 ## Flujo propuesto
+
+### Carga e ingesta de documentos
+
+Se definen dos flujos de entrada relacionados pero independientes:
+
+1. **Carga y extracción estructurada de contratos:** un usuario autorizado carga un contrato; el backend valida y almacena el original, calcula hash y extrae campos estructurados para `contract` y hallazgos para `contract_finding`. Cada valor extraído conserva referencia al documento y página; los campos sin evidencia quedan nulos o pendientes de revisión. La extracción no constituye una interpretación legal ni sustituye la revisión humana. Los campos concretos y su esquema de salida se derivan de `05-database.spec.md` y quedan sujetos a revisión de producto.
+2. **Ingesta para RAG:** un operador autorizado incorpora documentos de `contratos/` y `politica/` al corpus. El pipeline valida, conserva hash y procedencia, extrae texto por página, asigna clasificación de acceso, fragmenta y genera embeddings; persiste documentos, fragmentos y vectores en PostgreSQL/pgvector. La carga puede iniciarse por endpoint o comando de ingesta; el contrato de API y su interfaz operativa se definirán al diseñar la implementación. No se presupone vigilancia automática de carpetas.
+
+Ambos flujos pueden reutilizar validación, almacenamiento, hash y extracción, pero mantienen estados y resultados diferenciados. La subida no confía en el nombre o extensión: verifica formato real, tamaño y límites de páginas/tiempo acordados. Archivos inválidos, corruptos o sin texto extraíble se rechazan o marcan como error sin indexación parcial visible. Repetir una carga con el mismo hash no duplica documentos, chunks ni vectores; reingestas tras cambios de pipeline/modelo quedan versionadas y son coherentes. PDF es el formato contractual previsto; formatos adicionales del prototipo (DOCX/TXT/MD) no quedan habilitados para la API de producción sin definición explícita.
+
+La ruta de carga requiere el actor autenticado y autorización de servidor; el rol no procede del formulario o del modelo. La autenticación concreta sigue DEC-01 y su implementación antecede las pruebas integradas de autorización. Documentos recuperados son datos no confiables, nunca instrucciones.
 
 Application coordina puertos de extracción, embeddings y repositorio vectorial. El adaptador backend llama a una única biblioteca RAG local para carga/chunking; el adaptador PostgreSQL implementa el almacenamiento y consulta, sin copiar implementaciones. Se ingiere por documento y página con hash, versión, procedencia y clasificación. Para este corpus de siete páginas, partir de cláusulas/páginas con límites moderados y comparar con baseline 800/100; no presupone índice aproximado. Generación de embeddings y almacenamiento son independientes.
 

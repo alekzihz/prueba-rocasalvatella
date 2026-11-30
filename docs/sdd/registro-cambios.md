@@ -1,5 +1,17 @@
 # Registro de aclaraciones de especificación
 
+## 2026-11-30 — SQLAlchemy para persistencia backend
+
+Se adopta SQLAlchemy 2.x con psycopg 3 para PostgreSQL. El motor y las sesiones por operación pertenecen a los adaptadores; Domain permanece independiente. Alembic y migraciones versionadas continúan pendientes en DEC-09. El README del backend describe el stack actual y aclara que `create_all()` no sustituye las migraciones.
+
+**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [plan](plan.md) y [README del backend](../../backend/README.md).
+
+## 2026-11-30 — Propuesta de identidad local para la demo
+
+Se documenta la conexión PostgreSQL por entorno, cuentas locales con hash vinculadas al ERP, creación repetible con validación por API, login y revocación, y criterios de seguridad. La solución no consulta ERP en cada login. Se incorpora [ADR-0008](../adr/0008-identidad-local-demo.md) como propuesta y se mantienen explícitas las decisiones técnicas pendientes en DEC-01/09/10.
+
+**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [seguridad](06-security.spec.md), [aceptación](acceptance.md), [plan](plan.md), [tareas](tasks.md) y ADR-0008. La propuesta no aprueba implementación, instalación ni uso en producción.
+
 ## 2026-11-29 — Política de compras y criterios de aceptación
 
 **Motivo:** distinguir los requisitos de la política v3 de las propuestas de comportamiento y pruebas de la aplicación. Fuente: `politica/Politica_de_compras_Brezo_Logistica_v3.pdf`, secciones 1–6; los ejemplos contractuales proceden de los PDFs C-01 a C-06.

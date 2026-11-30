@@ -8,7 +8,7 @@ Para el backend se fija Python 3.12.3 y `fastapi[standard]==0.162.0` por petici�
 
 Propuesta: monolito modular Python con FastAPI como borde de entrada, PostgreSQL como persistencia propia y pgvector para recuperación. El proceso HTTP contiene REST y MCP Streamable HTTP. El ERP continúa como proceso/servicio externo; no se modifica ni se comparte su base de datos. Esta opción satisface el alcance MVP y preserva un único lugar para aplicar política, autorización y auditoría.
 
-La elección concreta de librería ORM, migraciones, autenticación, extracción estructurada y proveedor LLM/embeddings queda en ADRs pendientes: no se añade aún una dependencia.
+Se adopta SQLAlchemy 2.x como ORM y psycopg 3 como controlador PostgreSQL, con modelos y sesiones confinados a adaptadores de persistencia. La elección de herramienta de migraciones (Alembic u otra) sigue pendiente de DEC-09. La autenticación demo y la extracción estructurada se especifican en sus apartados; el proveedor LLM/embeddings queda pendiente.
 
 ## Capas y dirección de dependencias
 
@@ -49,7 +49,7 @@ mcp/  # adaptador de entrada separado físicamente
 
 | Puerto | Responsabilidad | Adaptador inicial previsto |
 |---|---|---|
-| `IdentityProvider` | Autenticar y obtener actor (`empleado_id`, email, rol, sociedad). | Pendiente de decisión de IdP/demo. |
+| `IdentityProvider` | Autenticar y obtener actor (`empleado_id`, email, rol, sociedad). | Demo: cuentas locales PostgreSQL y bearer token opaco de 45 minutos; sociedad sigue pendiente (DEC-01). |
 | `ErpProcurementGateway` | Consultar maestros/solicitudes; crear y actualizar solicitudes. | HTTP con API key y timeout. |
 | `ContractRepository` / `DocumentRepository` | Metadatos, extracción, hash, estado y metadatos de visibilidad. | PostgreSQL + almacenamiento de objetos/volumen. |
 | `KnowledgeRepository` | Escribir/buscar chunks con filtro de acceso y referencias. | PostgreSQL + pgvector. |
@@ -70,10 +70,31 @@ mcp/  # adaptador de entrada separado físicamente
 
 Archivo validado → almacenamiento/hash → extracción por páginas → extracción estructurada con revisión de estado → chunks con metadatos → embeddings → pgvector. Para una pregunta: autenticar → derivar filtro de campos/documentos → recuperar → construir contexto explícitamente marcado como evidencia no confiable → generar respuesta limitada → citar documento/página → guardar auditoría/uso según política de privacidad.
 
+Se proponen dos operaciones de entrada: carga de contrato para extraer campos estructurados y hallazgos con procedencia; e ingesta del corpus RAG desde documentos de `contratos/` y `politica/` para extraer texto, fragmentar y generar embeddings. Ambas comparten validación y almacenamiento documental cuando corresponda, pero la extracción estructurada y la indexación vectorial tienen estados y resultados propios. El detalle, límites y criterios están en [RAG](04-rag.spec.md). Las rutas de carga requieren actor autenticado y autorización; su implementación depende de DEC-01.
+
 El contenido de C-06 Anexo III no puede alterar este flujo: no es una fuente autorizada de política ni de permisos.
 
 ## Contrato REST propuesto (BACK-01)
 
 Rutas propuestas, sujetas a diseño de contratos: sesión autenticada; consulta de proveedores; listar/detallar/importar contratos; consulta asistente; evaluar/crear/listar/detallar solicitudes y aprobar/rechazar. Las rutas son adaptadores finos y no permiten asignar estados arbitrarios. Sus esquemas, paginación y errores quedan por acordar; no constituyen requisitos originales nuevos. BR-04–08 y contrato ERP están en [sistema](00-system.spec.md).
+
+## Propuesta de conexión e identidad para la demo (AUTH-01)
+
+Decisión para demo: autenticar cuentas locales en PostgreSQL, vinculadas por `empleado_id` al ERP, sin consultar el ERP durante el inicio de sesión. La caída del ERP no impide autenticar una cuenta local existente si PostgreSQL está disponible; las operaciones que necesitan ERP informan de su indisponibilidad. Esta opción es para la demo y no aprueba su uso en producción. Véanse [seguridad](06-security.spec.md), [modelo de datos](05-database.spec.md) y [ADR-0008](../adr/0008-identidad-local-demo.md).
+
+La configuración de PostgreSQL procede de `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` y `POSTGRES_PORT`. En desarrollo puede cargarse desde `.env` local excluido de Git; los ejemplos versionados no contienen secretos. La composición gestiona la conexión o pool y su cierre; los adaptadores de persistencia obtienen sesiones o conexiones de forma controlada, sin introducir infraestructura en Domain. La biblioteca, las migraciones y la gestión concreta de sesiones DB quedan pendientes (DEC-09).
+
+Un comando demo separado de migraciones y arranque crea cuentas a partir de los usuarios suministrados, sin modificar el kit. Antes de crear cada cuenta consulta `GET /empleados/{empleado_id}` mediante el puerto y adaptador ERP REST con `X-API-Key`. Si el empleado no existe o no se puede validar, no crea esa cuenta y comunica el resultado. El proceso es repetible: no duplica cuentas ni restablece contraseñas existentes inadvertidamente. La contraseña demo se aporta fuera del repositorio y se transforma en hash antes de persistirla; su suministro y restablecimiento explícito quedan pendientes.
+
+Contrato propuesto, bajo el prefijo REST que se acuerde:
+
+- `POST /auth/login`: recibe email y contraseña, comprueba cuenta activa y credenciales y crea una sesión. Cuenta inexistente, inactiva o contraseña incorrecta reciben error genérico equivalente.
+- `GET /auth/me`: exige sesión válida y devuelve la identidad y rol del actor, sin hashes ni secretos.
+- `POST /auth/logout`: invalida la sesión actual; las peticiones posteriores con ella no acceden a recursos protegidos.
+- Las rutas de negocio requieren autenticación; las excepciones públicas, como login y salud, se enumerarán explícitamente. Una cuenta desactivada no conserva acceso por sesiones previas.
+
+La sesión usa un bearer token opaco, aleatorio y no predecible con duración de 45 minutos. Se envía como `Authorization: Bearer`; en base de datos se conserva solo el hash del token junto con su usuario, expiración y revocación. `/auth/logout` revoca el token y las rutas protegidas comprueban sesión y cuenta activa. Security autentica y construye el contexto; Application aplica los autorizadores compartidos por REST, MCP y asistente. Ningún rol o identidad declarado por cliente o modelo concede autoridad. La fuente/actualización de `sociedad_id`, el acceso MCP y la política de limitación de intentos siguen pendientes (DEC-01/10).
+
+Rutas propuestas para PDF: `POST /api/v1/contratos/upload` valida y almacena un PDF y ejecuta extracción estructurada con procedencia; `POST /api/v1/documentos/ingesta` valida y almacena un PDF de contrato o política y ejecuta extracción por página, fragmentación y embeddings para pgvector. Ambas requieren bearer token y autorización en servidor. No se aceptan rutas de almacenamiento, clasificación o rol elegidas por el cliente para eludir controles.
 
 **Aceptación:** BR-01–11, NFR-01/02 y pruebas de [acceptance](acceptance.md); el ERP requiere cabecera, 401 para clave incorrecta, 422 para cabecera ausente, 404/422 y 503; timeout ambiguo no se reintenta a ciegas. Un bloqueo local no impide escrituras externas al ERP ni garantiza atomicidad entre procesos: definir reconciliación y concurrencia en DEC-04/11. **Dependencias:** identidad, ERP, persistencia y puertos. **Riesgos:** TOCTOU al sumar solicitudes y ausencia de idempotencia ERP. **Pendientes:** DEC-01–05 y DEC-11.

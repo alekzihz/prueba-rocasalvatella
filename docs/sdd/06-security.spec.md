@@ -15,6 +15,12 @@
 | SEC-09 | PII en preguntas/respuestas | Minimización, acceso restringido, cifrado en tránsito/almacenamiento donde aplique, retención/borrado definidos antes de producción; separar auditoría de contenido conversacional. |
 | SEC-10 | Coste/abuso IA | Límites de entrada/recuperación, cuotas y timeouts por decidir, medición por operación/modelo, presupuestos/alertas configurables; no enviar fragmentos no autorizados. |
 
+## Identidad local de demo propuesta (AUTH-01)
+
+AUTH-01 autentica contra PostgreSQL sin consultar ERP en cada login. Las contraseñas se almacenan únicamente mediante hash de contraseña con sal única. No exponer contraseñas, hashes, tokens de sesión ni credenciales DB en logs; el bearer token solo se devuelve al iniciar sesión. La cuenta inexistente, inactiva y la contraseña incorrecta reciben una respuesta genérica equivalente.
+
+La sesión es un bearer token opaco de 45 minutos enviado por `Authorization: Bearer`. Su hash se guarda en PostgreSQL; logout revoca la sesión inmediatamente y cada petición protegida comprueba expiración, revocación y cuenta activa. Quedan pendientes la limitación de intentos y su política, y la propagación de identidad a MCP. La solución es para demo y no aprueba su uso en producción (DEC-01/09/10).
+
 ## Clasificación operativa de registros
 
 - **Logs técnicos:** diagnósticos operativos, con redacción de secretos/PII y retención breve por decidir.
