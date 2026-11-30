@@ -17,6 +17,8 @@ Este es un diseño lógico; no constituye una migración. Se adopta SQLAlchemy 2
 | `conversation_record` | `id`, `actor_id`, `email_snapshot`*, `question`, `answer`, `citations`, `created_at`, `retention_until`, `access_class` | Cumple el requisito de preguntas/respuestas/email; *minimizar/pseudonimizar según decisión pendiente y restringir acceso. |
 | `llm_usage` | `id`, `conversation_id?`, `operation`, `provider`, `model`, `input_tokens`, `output_tokens`, `latency_ms`, `estimated_cost`, `status`, `error_code` | Métrica de consumo separada de auditoría y logs técnicos. |
 
+Los archivos originales de la demo residen en el servidor bajo `backend/data/contratos/` y `backend/data/politica/`, no como binarios en PostgreSQL. La base almacena una referencia controlada, metadatos, fragmentos y vectores. Los materiales originales del kit permanecen intactos.
+
 ## Índices y ciclo de vida
 
 - Índices de `contract.supplier_id`, `contract.end_date`, chunks por `document_id`, embeddings vectoriales y auditoría por actor/fecha.
