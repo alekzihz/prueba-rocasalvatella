@@ -1,6 +1,6 @@
 # Plan incremental de implementación propuesto
 
-No iniciar estas fases sin aprobación de los documentos y decisiones marcadas.
+Las decisiones marcadas requieren validación antes de la funcionalidad dependiente. Existe una base técnica parcial en la rama `backend`; no equivale a completar las fases ni a aprobar las decisiones pendientes.
 
 1. **Cierre de especificación.** Resolver DEC-01…DEC-12 según la fase afectada, aprobar ADRs y fijar criterios de autenticación, estados y retención.
 2. **Esqueleto verificable.** Crear estructura hexagonal, configuración validada, composition root, calidad base y tests de arquitectura; sin IA ni MCP aún.
@@ -17,7 +17,7 @@ El backlog por componente, dependencias, rutas previstas y verificaciones está 
 
 | ID | Decisión/ambigüedad | Alternativas y recomendación |
 |---|---|---|
-| DEC-01 | Mecanismo de autenticación demo/MVP | Mock seguro con usuarios suministrados, OIDC corporativo o credenciales locales. Recomendar mock explícitamente no productivo hasta conocer el IdP. |
+| DEC-01 | Mecanismo de autenticación demo/MVP | Propuesta para demo: cuentas locales PostgreSQL vinculadas al ERP, sin consulta ERP en login; bearer opaco con duración de 45 minutos, hash persistido y revocación en logout ([AUTH-01](02-backend.spec.md), [ADR-0009](../adr/0009-identidad-local-demo.md)). Pendientes: aprobación, política antiintentos, fuente/actualización de sociedad y suministro/restablecimiento de contraseñas. Producción requiere decisión separada. |
 | DEC-02 | Quién puede crear solicitudes para otro empleado y quién puede rechazar | Restringir a solicitante propio; comprador/legal solo sus aprobaciones/rechazos autorizados, o definir delegación. Recomendar mínimo privilegio hasta confirmación. |
 | DEC-03 | Semántica exacta de fraccionamiento | ¿Qué solicitudes anteriores deben incluirse en la suma según su estado? ¿Cómo se interpreta exactamente la frontera de los últimos 30 días naturales? La política no especifica estos detalles; no inventar. |
 | DEC-04 | Transición de estados ERP | ERP permite técnicamente cualquier estado/PATCH; política no define si una solicitud ha de pasar por `pendiente_aprobacion`, qué aprobación cambia estado ni reversión. Definir máquina de estados de producto. |
@@ -25,8 +25,8 @@ El backlog por componente, dependencias, rutas previstas y verificaciones está 
 | DEC-06 | Proveedor/modelo de respuestas, datos y presupuesto LLM | Elegir modelo y región/coste; mantener puerto y fakes hasta aprobación. Para embeddings se conserva inicialmente `paraphrase-multilingual-MiniLM-L12-v2`, salvo incompatibilidad justificada. |
 | DEC-07 | Retención y acceso a preguntas/respuestas/email | Definir propósito, plazo, borrado, acceso y pseudonimización con responsable de privacidad; obligatorio antes de producción. |
 | DEC-08 | Dónde guardar PDFs | Volumen local controlado para demo o almacenamiento objeto con cifrado. Recomendar abstracción y volumen local solo para MVP evaluable. |
-| DEC-09 | Librerías de infraestructura/calidad | ORM/migraciones, MCP, auth, lint/tipo/cobertura/arquitectura. Proponer selección mínima en ADR tras aprobación, no instalar todavía. |
-| DEC-10 | Autenticación MCP, lifecycle y confirmación | Seleccionar SDK/versión y mecanismo de identidad y confirmación vinculado a actor/operación; comprobar montaje ASGI y sesiones. |
+| DEC-09 | Librerías de infraestructura/calidad | SQLAlchemy 2.x y psycopg 3 seleccionados para persistencia PostgreSQL. Pendientes: migraciones, herramientas de lint/tipo/cobertura/arquitectura y demás infraestructura. |
+| DEC-10 | Autenticación MCP, lifecycle y confirmación | La base usa `mcp==2.3.0` y monta Streamable HTTP con ciclo de vida; definir identidad y confirmación vinculada a actor/operación y validar sesiones antes de habilitar herramientas. |
 | DEC-11 | Concurrencia y reconciliación ERP | Serialización local por sociedad/proveedor reduce carreras de esta aplicación, pero no controla clientes externos ni garantiza exactly-once; definir revisión humana y tratamiento de reinicios/resultados ambiguos. |
 | DEC-12 | Frontend e infraestructura demo | Elegir tecnología UI, empaquetado, perfiles de CI y métricas de cobertura, ajustados al plazo. |
 

@@ -15,6 +15,30 @@ Los criterios BR-04 a BR-08 se contrastan con la política v3, secciones 1–6. 
 | BR-13/14 | Registros de conversación/auditoría/uso se separan; ningún secreto se guarda; se registra actor, modelo/tokens/latencia/error/coste cuando haya llamada de IA. | Integración y revisión de logs |
 | NFR-01/04/05 | Test de importaciones impide dependencias de Domain hacia frameworks; lint, tipo, cobertura acordada, escaneo de dependencias; migraciones/seeds/ingesta repetibles. | Arquitectura/CI |
 
+## Carga e ingesta documental RAG propuesta
+
+Los criterios detallan BR-03/07/09 y RAG-01 en [RAG](04-rag.spec.md); la autorización HTTP requiere además resolver DEC-01:
+
+- Un contrato PDF válido se almacena una sola vez por hash y su extracción estructurada conserva referencias de documento y página. Campos sin evidencia no se inventan y pueden quedar pendientes de revisión.
+- Un documento válido de `contratos/` o `politica/` puede incorporarse al corpus RAG; queda trazado por hash, origen, página, clasificación, pipeline y modelo de embeddings.
+- El pipeline genera fragmentos y embeddings y los persiste en PostgreSQL/pgvector; repetir la ingesta del mismo documento y versiones no duplica vectores. Reprocesar con una versión distinta produce un conjunto coherente, sin resultados parciales visibles.
+- Formato no permitido, fichero corrupto, límite excedido o ausencia de texto extraíble se informa como fallo; no deja contenido indexado parcialmente.
+- La subida exige autenticación y autorización del servidor. Cambiar rol o clasificación enviados por cliente no permite elevar permisos. Antes de la decisión de autenticación, estas reglas se comprueban en casos de uso con actor de prueba y fakes.
+- Solicitantes no reciben importes, tarifas ni penalizaciones en resultados, citas ni contexto RAG; documentos recuperados no alteran instrucciones ni reglas.
+
+## Identidad local de demo propuesta (AUTH-01)
+
+Los siguientes criterios desarrollan BR-01/02 y NFR-05 y están pendientes de aprobación junto con [AUTH-01](02-backend.spec.md):
+
+- Una cuenta activa con credenciales correctas inicia sesión; `/auth/me` devuelve su identidad sin hash ni secretos. Una cuenta inexistente, inactiva o contraseña incorrecta recibe error genérico equivalente.
+- Una petición sin sesión, con sesión caducada o cerrada no accede a rutas protegidas; logout invalida la sesión y desactivar una cuenta impide el uso posterior de sus sesiones.
+- Identidad o rol manipulados en peticiones o argumentos de herramientas no conceden privilegios; REST y MCP aplican los mismos autorizadores al actor autenticado.
+- Con ERP no disponible, una cuenta local existente puede iniciar sesión si PostgreSQL está disponible; una operación dependiente de ERP informa de su indisponibilidad.
+- La creación de cuentas consulta la API ERP; empleado inexistente o ERP indisponible impiden crear la cuenta afectada. Repetir el comando no duplica cuentas ni restablece contraseñas existentes inadvertidamente.
+- En DB solo se guardan hashes de contraseñas; contraseñas, hashes, tokens y credenciales de conexión no aparecen en respuestas ni logs. La conexión falla de forma controlada sin divulgar secretos.
+
+Verificación prevista: pruebas unitarias de autenticación y autorización; integración PostgreSQL y ERP falso; pruebas HTTP de sesión, revocación y seguridad; pruebas de paridad REST/MCP cuando se concrete DEC-10.
+
 ## Suite propuesta
 
 - **Unitarios:** entidades y reglas de política, transiciones, autorización y visibilidad.
@@ -26,3 +50,5 @@ Los criterios BR-04 a BR-08 se contrastan con la política v3, secciones 1–6. 
 La herramienta concreta de linting, typing, cobertura y test de arquitectura se elegirá en DEC-09; no se instala en esta fase.
 
 La suite E2E ejercitará interfaz, REST y dependencias de prueba con un flujo permitido y otro denegado, confirmaciones y errores ambiguos. Véase [infraestructura](07-infrastructure.spec.md) para perfiles de validación y reglas de imports.
+
+En la base actual de `backend`, `/salud` y el ciclo de vida MCP están probados; `/mcp` devuelve `503` mientras no haya autenticación y no expone herramientas. Estas comprobaciones parciales no cumplen todavía BR-01/02 ni BR-12: la aceptación requiere identidad, autorización y paridad REST/MCP según los criterios de la tabla.
