@@ -1,5 +1,9 @@
 # Registro de aclaraciones de especificación
 
+## 2026-11-30 — Ubicación de archivos de RAG
+
+El responsable ha indicado que los archivos se conservarán físicamente en el servidor, dentro de `backend/data/contratos/` y `backend/data/politica/`. PostgreSQL guardará referencias y contenido indexado, no el PDF binario. Los originales del kit se conservan intactos.
+
 ## 2026-11-30 — SQLAlchemy para persistencia backend
 
 Se adopta SQLAlchemy 2.x con psycopg 3 para PostgreSQL. El motor y las sesiones por operación pertenecen a los adaptadores; Domain permanece independiente. Alembic y migraciones versionadas continúan pendientes en DEC-09. El README del backend describe el stack actual y aclara que `create_all()` no sustituye las migraciones.

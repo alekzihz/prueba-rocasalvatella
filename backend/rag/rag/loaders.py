@@ -1,6 +1,7 @@
 """Lectura de documentos en distintos formatos como texto plano."""
 
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Optional
 
@@ -42,6 +43,18 @@ def load_document(path: Path) -> list[PageText]:
 
 def _load_pdf(path: Path) -> list[PageText]:
     reader = PdfReader(str(path))
+    return _extract_pdf_pages(reader)
+
+
+def load_pdf_bytes(content: bytes) -> list[PageText]:
+    """Extrae páginas de un PDF recibido en memoria."""
+    try:
+        return _extract_pdf_pages(PdfReader(BytesIO(content)))
+    except Exception as exc:
+        raise DocumentLoadError("No se pudo leer el PDF") from exc
+
+
+def _extract_pdf_pages(reader: PdfReader) -> list[PageText]:
     pages = []
     for number, page in enumerate(reader.pages, start=1):
         text = (page.extract_text() or "").strip()
