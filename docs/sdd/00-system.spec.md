@@ -79,8 +79,12 @@ Todas las rutas de negocio pasan por un middleware que simula una latencia aleat
 tech-test/
 ├── AGENTS.md  CLAUDE.md  README.md
 ├── docs/{adr,sdd}/
-├── mcp/                 # adaptador de entrada, mismo proceso
-├── backend/             # núcleo, adaptadores y biblioteca rag/
+├── backend/             # núcleo, servidor MCP y prototipo RAG
+│   ├── app/
+│   ├── brezo_mcp/       # adaptador MCP, mismo proceso
+│   └── rag/
+│       ├── run.py  config.py  requirements.txt
+│       └── rag/         # funciones del prototipo
 ├── frontend/            # interfaz
 ├── erp-mock/            # sistema externo intacto
 ├── materials/           # organización futura, sin mover originales ahora
@@ -88,6 +92,6 @@ tech-test/
 ├── .github/workflows/ci.yml  .env.example  .gitignore  docker-compose.yml
 ```
 
-Es un objetivo, no una orden de crear archivos ni mover materiales. Frontend consume REST; MCP y REST llaman a Application; Application usa puertos y Domain; adaptadores implementan puertos. RAG es biblioteca local invocada por adaptadores, no servicio independiente. ERP y PostgreSQL son externos al núcleo. Ver [ADR-0005](../adr/0005-organizacion-componentes.md).
+El árbol describe la organización objetivo; la base ya existe en la rama `backend` y aún no está integrada en `main`. Frontend consume REST; MCP y REST deben llamar a Application; Application usa puertos y Domain; adaptadores implementan puertos. RAG es biblioteca local invocada por adaptadores, no servicio independiente. ERP y PostgreSQL son externos al núcleo. Ver [ADR-0008](../adr/0008-monorepo-mcp-rag.md).
 
 **Dependencias:** especificaciones 01–07; ERP y materiales inventariados arriba. **Aceptación:** BR-01–14 y NFR-01–05 se verifican según [acceptance](acceptance.md). **Riesgos:** ambigüedades de política y ERP volátil en [plan](plan.md). **Decisiones pendientes:** DEC-01–DEC-11 en [plan](plan.md).

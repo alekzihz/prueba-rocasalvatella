@@ -1,6 +1,6 @@
 # Plan incremental de implementación propuesto
 
-No iniciar estas fases sin aprobación de los documentos y decisiones marcadas.
+Las decisiones marcadas requieren validación antes de la funcionalidad dependiente. Existe una base técnica parcial en la rama `backend`; no equivale a completar las fases ni a aprobar las decisiones pendientes.
 
 1. **Cierre de especificación.** Resolver DEC-01…DEC-12 según la fase afectada, aprobar ADRs y fijar criterios de autenticación, estados y retención.
 2. **Esqueleto verificable.** Crear estructura hexagonal, configuración validada, composition root, calidad base y tests de arquitectura; sin IA ni MCP aún.
@@ -26,7 +26,7 @@ El backlog por componente, dependencias, rutas previstas y verificaciones está 
 | DEC-07 | Retención y acceso a preguntas/respuestas/email | Definir propósito, plazo, borrado, acceso y pseudonimización con responsable de privacidad; obligatorio antes de producción. |
 | DEC-08 | Dónde guardar PDFs | Volumen local controlado para demo o almacenamiento objeto con cifrado. Recomendar abstracción y volumen local solo para MVP evaluable. |
 | DEC-09 | Librerías de infraestructura/calidad | ORM/migraciones, MCP, auth, lint/tipo/cobertura/arquitectura. Proponer selección mínima en ADR tras aprobación, no instalar todavía. |
-| DEC-10 | Autenticación MCP, lifecycle y confirmación | Seleccionar SDK/versión y mecanismo de identidad y confirmación vinculado a actor/operación; comprobar montaje ASGI y sesiones. |
+| DEC-10 | Autenticación MCP, lifecycle y confirmación | La base usa `mcp==2.3.0` y monta Streamable HTTP con ciclo de vida; definir identidad y confirmación vinculada a actor/operación y validar sesiones antes de habilitar herramientas. |
 | DEC-11 | Concurrencia y reconciliación ERP | Serialización local por sociedad/proveedor reduce carreras de esta aplicación, pero no controla clientes externos ni garantiza exactly-once; definir revisión humana y tratamiento de reinicios/resultados ambiguos. |
 | DEC-12 | Frontend e infraestructura demo | Elegir tecnología UI, empaquetado, perfiles de CI y métricas de cobertura, ajustados al plazo. |
 
