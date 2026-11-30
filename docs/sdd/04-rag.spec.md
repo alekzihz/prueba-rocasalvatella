@@ -15,8 +15,6 @@ Dependencias existentes: pypdf, python-docx, numpy, sentence-transformers, torch
 
 `config.py` de la raíz fija el directorio `politica/`, el índice `.index/`, el modelo MiniLM, fragmentos de 800 caracteres con 100 de solapamiento y `top_k=5`. La adaptación deberá retirar ese acoplamiento global e inyectar configuración, conservando los valores como punto de partida evaluable.
 
-En la rama `backend`, el prototipo está organizado como `backend/rag/{run.py,config.py,requirements.txt,rag/}`; `config.py` localiza los materiales en la raíz del monorepo. La rama independiente `rag` contiene `run.py`, `config.py`, `requirements.txt` y `rag/` en su propia raíz. Son copias de referencia: la aplicación aún no integra RAG ni pgvector, y el índice local no es almacenamiento productivo.
-
 ## Límites y responsabilidades
 
 `backend/rag/` es una biblioteca Python independiente de Brezo, integrada en el mismo proceso de la aplicación. La rama `rag` conserva la ubicación original `rag/` como referencia. No expone API, proceso o contenedor propios, ni una segunda arquitectura hexagonal o reglas de negocio. No importa implementaciones del backend. El backend define los puertos necesarios en Application, compone los adaptadores e inyecta dependencias. Application coordina ingesta, indexación y recuperación; el backend aplica RBAC, autorización y confidencialidad. La nueva ubicación exige adaptar imports, configuración y ejecución; véase [ADR-0007](../adr/0007-ubicacion-rag.md).

@@ -1,8 +1,0 @@
-.index
-.venv
-__pycache__
-usuarios.json
-contratos
-politica
-data/
-.env

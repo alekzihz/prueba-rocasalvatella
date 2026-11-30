@@ -42,7 +42,3 @@ Se documenta la biblioteca `rag/` integrada en el proceso del backend, la persis
 ## Ubicación de RAG dentro de backend
 
 Por decisión posterior del responsable, la copia que se adaptará en la rama `backend` se ubica en `backend/rag/`; la rama `rag` mantiene el original en `rag/`. Se conserva el historial previo y se registra el cambio en [ADR-0007](../adr/0007-ubicacion-rag.md). Queda pendiente adaptar imports y configuración en el código de la rama `backend`.
-
-## 2026-11-30 — Monorepo con backend, MCP y RAG
-
-La rama `backend` vuelve a derivar de `main`; MCP se ubica en `backend/brezo_mcp/` y RAG se organiza en `backend/rag/` con funciones en el paquete anidado `rag/`. Se elimina la rama MCP separada. Las ramas independientes `rag`, `frontend` y `erp` se conservan; su integración futura no está decidida. Se registra [ADR-0008](../adr/0008-monorepo-mcp-rag.md), el estado parcial de la base publicada y la necesidad de revisar los scripts de sincronización.

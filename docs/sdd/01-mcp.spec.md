@@ -22,9 +22,7 @@
 
 ## Integración y ciclo de vida (MCP-01)
 
-El paquete `backend/brezo_mcp/` evita ocultar el SDK oficial y pertenece al backend. El composition root `backend/app/main.py` construye el adaptador e incorpora Streamable HTTP al ASGI de FastAPI, coordinando su ciclo de vida. La integración futura proporcionará una fachada de casos de uso comunes; autenticación, sesiones y confirmación siguen pendientes de DEC-10.
-
-**Estado observado en `backend` (`c694106`):** SDK `mcp==2.3.0`, transporte montado y ciclo de vida probado. `/mcp` responde `503` mientras no exista autenticación; no hay herramientas de negocio registradas. La prueba aislada del protocolo no implica que el endpoint público esté habilitado. El catálogo anterior sigue propuesto, no implementado.
+El directorio `mcp/` empaqueta un módulo con nombre distinto de `mcp` (por ejemplo `brezo_mcp`) para no ocultar el SDK oficial. El composition root `backend/app/main.py` construye dependencias, crea el adaptador MCP con una fachada de casos de uso e incorpora su aplicación Streamable HTTP al ASGI de FastAPI; coordina el lifespan de ambos y libera recursos al cerrar. La API concreta de montaje y el manejo de sesiones quedan sujetos a la versión elegida del SDK (DEC-09/10).
 
 Un registro explícito relaciona nombres/esquemas de la tabla anterior con funciones finas; el descubrimiento MCP publica solo ese registro. La autenticación valida cada petición/sesión y propaga un actor inmutable desde el contexto de transporte hasta Application, nunca desde argumentos. Las operaciones sensibles requieren confirmación ligada a actor, operación y datos; el mecanismo concreto queda pendiente. MCP no importa adaptadores PostgreSQL ni ERP. Function calling reutiliza los casos de uso y contratos de negocio, sin duplicar validación.
 

@@ -1,31 +1,24 @@
-# Brezo Logística — Asistente de compras
+# Asistente de compras de Brezo Logística
 
-Proyecto de gestión de compras asistida por inteligencia artificial para Brezo Logística. La solución está en fase de diseño y especificación.
+Proyecto para definir un asistente que ayude a consultar información relacionada con compras.
 
-## Estructura del proyecto
+## Inicio del proyecto
 
-```text
-.
-├── AGENTS.md          # Instrucciones globales de desarrollo
-├── backend/           # Backend previsto; actualmente, instrucciones locales
-├── frontend/          # Interfaz prevista; actualmente, instrucciones locales
-├── mcp/               # Adaptador MCP previsto; actualmente, instrucciones locales
-├── rag/               # Prototipo existente de recuperación documental
-├── erp-mock/          # ERP simulado y API de compras
-├── docs/
-│   ├── adr/           # Decisiones arquitectónicas
-│   └── sdd/           # Especificaciones, criterios y plan de trabajo
-├── scripts/           # Scripts de sincronización entre ramas
-├── contratos/         # Contratos PDF originales
-├── politica/          # Política de compras original
-├── usuarios.json      # Usuarios de demostración
-├── config.py          # Configuración del prototipo RAG
-├── run.py             # Interfaz de línea de comandos del prototipo RAG
-└── requirements.txt   # Dependencias del prototipo RAG
-```
+El proyecto está en fase de diseño y especificación. Antes de implementar, consulta [AGENTS.md](./AGENTS.md), que recoge las instrucciones y límites de trabajo.
 
-Los materiales originales pueden facilitarse por separado y no estar presentes en todos los clones. La distribución por carpetas corresponde a un monolito modular; los componentes previstos todavía no están implementados.
+La documentación de compras en PDF y el archivo `data del erp` se facilitarán para el proyecto. El ERP simulado está en `erp-mock/`.
 
 ## Documentación para agentes
 
 Las especificaciones y criterios de aceptación están en [docs/sdd](./docs/sdd/) y las decisiones arquitectónicas en [docs/adr](./docs/adr/). Consulta el [registro de aclaraciones](./docs/sdd/registro-cambios.md) para conocer las correcciones recientes y sus fuentes. Las decisiones pendientes permanecen en [plan.md](./docs/sdd/plan.md).
+
+## Iteraciones de esta rama
+
+- **V1 — Análisis y especificación:** inventario de materiales, requisitos, riesgos, arquitectura hexagonal, ADR y plan incremental. La implementación quedó pendiente de validación.
+- **V2 — Refinamiento:** especificaciones separadas por componente, límites de integración para MCP, análisis del RAG existente y plan por dependencias. Se aclararon posteriormente los criterios frente a la política de compras.
+- **V3 — Gobernanza de agentes:** jerarquía entre instrucciones globales y locales, alcance de trabajo y gestión de contexto. La excepción para solicitudes HTTP del ERP permanece en las instrucciones globales y se explica en su archivo local.
+- **V3.1 — Instrucciones del ERP:** se añadieron excepciones para `start.sh` y `.env.example` junto a `.http`, y se precisó el uso local del servidor, la configuración y las pruebas manuales.
+- **V4 — Flujo y sincronización:** [propuesta de ramas, rutas y scripts](./docs/sdd/08-sincronizacion.spec.md), pendiente de revisión antes de implementar las herramientas.
+- **V4.1 — Scripts de sincronización:** `scripts/main-sinronizacion.sh` sincroniza adiciones y modificaciones excepto el README raíz; los scripts de módulo recuperan únicamente las instrucciones globales y locales y su script. Deben ejecutarse con `bash` desde un árbol limpio; las ramas de destino deben existir.
+
+Este resumen documenta el trabajo de esta rama; no implica aprobación de las decisiones pendientes ni inicio de implementación.

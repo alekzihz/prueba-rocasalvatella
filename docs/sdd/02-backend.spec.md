@@ -2,7 +2,7 @@
 
 ## Versiones de desarrollo
 
-Para el backend se fija Python 3.12.3 y `fastapi[standard]==0.162.0` por petición del responsable; la base MCP utiliza `mcp==2.3.0`. Las dependencias directas se declaran en `backend/requirements.txt`; Python se selecciona mediante `backend/.python-version` porque no es una dependencia instalable de pip. El bloqueo transitivo se genera para la plataforma de desarrollo antes de instalar; su portabilidad debe verificarse en otras plataformas.
+Para el backend se fija Python 3.12.3 y `fastapi[standard]==0.162.0` por petición del responsable. Las dependencias directas se declaran en `backend/requirements.txt`; Python se selecciona mediante `backend/.python-version` porque no es una dependencia instalable de pip. El bloqueo transitivo se genera para la plataforma de desarrollo antes de instalar; su portabilidad debe verificarse en otras plataformas.
 
 ## Decisión de forma
 
@@ -36,16 +36,14 @@ backend/
     adapters/inbound/{rest,schemas}/
     adapters/outbound/{persistence,erp,llm,rag}/
     security/  config.py  main.py
-  brezo_mcp/  # adaptador MCP integrado en el mismo proceso
-  rag/  # run.py, config.py, requirements.txt y paquete rag/ anidado
+  rag/  # biblioteca RAG integrada en el mismo proceso
   migrations/  tests/  pyproject.toml  Dockerfile
+mcp/  # adaptador de entrada separado físicamente
 ```
 
 `security/` implementa autenticación y mecanismos técnicos; las decisiones de autorización pertenecen a Application. Los esquemas REST no son entidades de dominio. `adapters/outbound/rag/` conecta puertos con la biblioteca `backend/rag/`, sin copiar algoritmos. El árbol es conceptual; subdividir solo cuando exista código que lo justifique.
 
 `backend/rag/` se integra en la misma aplicación que `backend/app/`. Application coordina los casos de uso de ingesta, indexación y recuperación; el adaptador PostgreSQL/pgvector del backend implementa la persistencia y recuperación vectorial. La biblioteca RAG recibe dependencias sin importar implementaciones del backend y no decide RBAC ni confidencialidad. La rama `backend` desarrolla ambos; la rama `rag` conserva el código original como referencia. Véanse [RAG](04-rag.spec.md) y [ADR-0007](../adr/0007-ubicacion-rag.md).
-
-**Estado real (`backend` en `c694106`):** FastAPI con `/salud`, routers sin endpoints de negocio, cálculo de umbrales de aprobación y transporte MCP montado pero bloqueado. La integración ERP, persistencia, autenticación, aprobaciones, asistente y RAG productivo no están implementados. La existencia de una base técnica no cierra las decisiones pendientes.
 
 ## Puertos de Application
 
