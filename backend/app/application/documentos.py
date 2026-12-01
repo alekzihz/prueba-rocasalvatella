@@ -32,12 +32,14 @@ class ValidadorPDF(Protocol):
 class ArchivosDocumentos(Protocol):
     def guardar(self, contenido: bytes, tipo: str, huella: str) -> str: ...
     def leer(self, ruta: str, huella: str) -> bytes: ...
+    def eliminar(self, ruta: str, huella: str) -> None: ...
 
 
 class RepositorioDocumentos(Protocol):
     def guardar(self, actor: ActorDocumento, tipo: str, nombre: str, huella: str, ruta: str) -> DocumentoAlmacenado: ...
     def obtener(self, documento_id: int) -> DocumentoAlmacenado | None: ...
     def listar(self) -> list[DocumentoAlmacenado]: ...
+    def eliminar(self, documento_id: int) -> bool: ...
 
 
 class ServicioDocumentos:
@@ -69,3 +71,20 @@ class ServicioDocumentos:
     def listar(self, actor: ActorDocumento) -> list[DocumentoAlmacenado]:
         self._autorizador.autorizar(actor)
         return self._repositorio.listar()
+
+    def obtener(self, actor: ActorDocumento, documento_id: int) -> DocumentoAlmacenado:
+        self._autorizador.autorizar(actor)
+        documento = self._repositorio.obtener(documento_id)
+        if documento is None:
+            raise LookupError("Documento no encontrado")
+        return documento
+
+    def leer(self, actor: ActorDocumento, documento_id: int) -> tuple[DocumentoAlmacenado, bytes]:
+        documento = self.obtener(actor, documento_id)
+        return documento, self._archivos.leer(documento.ruta, documento.huella)
+
+    def eliminar(self, actor: ActorDocumento, documento_id: int) -> None:
+        documento = self.obtener(actor, documento_id)
+        self._archivos.eliminar(documento.ruta, documento.huella)
+        if not self._repositorio.eliminar(documento_id):
+            raise LookupError("Documento no encontrado")

@@ -44,10 +44,6 @@ class GeneradorEmbeddings(Protocol):
     def generar(self, textos: list[str]) -> list[tuple[float, ...]]: ...
 
 
-class AlmacenArchivos(Protocol):
-    def guardar(self, contenido: bytes, tipo: str, huella: str) -> str: ...
-
-
 class RepositorioRAG(Protocol):
     def guardar(self, *, actor: Actor, tipo: str, nombre: str, huella: str,
                 ruta: str, fragmentos: list[Fragmento]) -> int: ...
@@ -63,16 +59,15 @@ def validar_vector(vector: tuple[float, ...], dimension: int) -> None:
 
 class ServicioRAG:
     def __init__(self, autorizador: AutorizadorIngesta, procesador: ProcesadorDocumental,
-                 archivos: AlmacenArchivos, repositorio: RepositorioRAG, *, dimension: int) -> None:
+                 repositorio: RepositorioRAG, *, dimension: int) -> None:
         if dimension < 1:
             raise ValueError("La dimensión debe ser positiva")
         self._dimension = dimension
         self._autorizador = autorizador
         self._procesador = procesador
-        self._archivos = archivos
         self._repositorio = repositorio
 
-    def ingestar(self, actor: Actor, *, tipo: str, nombre: str, contenido: bytes) -> int:
+    def ingestar(self, actor: Actor, *, tipo: str, nombre: str, ruta: str, contenido: bytes) -> int:
         if tipo not in {"contrato", "politica"}:
             raise ValueError("Tipo de documento no permitido")
         self._autorizador.autorizar(actor, tipo)
@@ -92,7 +87,6 @@ class ServicioRAG:
                 raise ValueError("Fragmento no válido")
             validar_vector(fragmento.vector, self._dimension)
         huella = sha256(contenido).hexdigest()
-        ruta = self._archivos.guardar(contenido, tipo, huella)
         return self._repositorio.guardar(actor=actor, tipo=tipo, nombre=nombre, huella=huella,
                                          ruta=ruta, fragmentos=fragmentos)
 

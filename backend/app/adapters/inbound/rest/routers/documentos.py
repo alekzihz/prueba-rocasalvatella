@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -44,7 +44,7 @@ def _actor(actor: dict[str, str | bool]) -> ActorDocumento:
     return ActorDocumento(str(actor["empleado_id"]), str(actor["email"]), str(actor["rol"]))
 
 
-@router.post("", response_model=DocumentoRespuesta, status_code=201)
+@router.post("/upload", response_model=DocumentoRespuesta, status_code=201)
 def subir_documento(actor: ActorHabilitado, servicio: ServicioDocumentosDep,
                     tipo: Annotated[str, Form()], archivo: Annotated[UploadFile, File()]) -> DocumentoRespuesta:
     try:
@@ -59,7 +59,7 @@ def subir_documento(actor: ActorHabilitado, servicio: ServicioDocumentosDep,
         raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
 
 
-@router.get("", response_model=list[DocumentoRespuesta])
+@router.get("/all", response_model=list[DocumentoRespuesta])
 def listar_documentos(actor: ActorHabilitado, servicio: ServicioDocumentosDep) -> list[DocumentoRespuesta]:
     """Lista el catálogo documental visible para la cuenta responsable."""
     try:
@@ -71,13 +71,57 @@ def listar_documentos(actor: ActorHabilitado, servicio: ServicioDocumentosDep) -
         raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
 
 
+@router.get("/{documento_id}", response_model=DocumentoRespuesta)
+def obtener_documento(documento_id: int, actor: ActorHabilitado,
+                      servicio: ServicioDocumentosDep) -> DocumentoRespuesta:
+    try:
+        documento = servicio.obtener(_actor(actor), documento_id)
+        return DocumentoRespuesta(id=documento.id, nombre=documento.nombre, tipo=documento.tipo)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail="No autorizado") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="Documento no encontrado") from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
+
+
+@router.get("/{documento_id}/archivo")
+def descargar_documento(documento_id: int, actor: ActorHabilitado,
+                        servicio: ServicioDocumentosDep) -> Response:
+    try:
+        _, contenido = servicio.leer(_actor(actor), documento_id)
+        return Response(content=contenido, media_type="application/pdf",
+                        headers={"Content-Disposition": "attachment; filename=documento.pdf"})
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail="No autorizado") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="Documento no encontrado") from exc
+    except (OSError, ValueError, SQLAlchemyError) as exc:
+        raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
+
+
+@router.delete("/{documento_id}", status_code=204)
+def eliminar_documento(documento_id: int, actor: ActorHabilitado,
+                       servicio: ServicioDocumentosDep) -> Response:
+    try:
+        servicio.eliminar(_actor(actor), documento_id)
+        return Response(status_code=204)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail="No autorizado") from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail="Documento no encontrado") from exc
+    except (OSError, ValueError, SQLAlchemyError) as exc:
+        raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
+
+
 @router.post("/{documento_id}/indexar")
 def indexar_documento(documento_id: int, actor: ActorHabilitado, servicio: ServicioDocumentosDep,
                        rag: ServicioRAGDep) -> dict[str, int | str]:
     try:
         documento, contenido = servicio.obtener_para_indexar(_actor(actor), documento_id)
         rag_actor = Actor(str(actor["empleado_id"]), str(actor["rol"]))
-        resultado = rag.ingestar(rag_actor, tipo=documento.tipo, nombre=documento.nombre, contenido=contenido)
+        resultado = rag.ingestar(rag_actor, tipo=documento.tipo, nombre=documento.nombre,
+                                 ruta=documento.ruta, contenido=contenido)
         return {"id": resultado, "estado": "indexado"}
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail="No autorizado") from exc
