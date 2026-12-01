@@ -7,6 +7,7 @@ BACKEND_DIR="$ROOT_DIR/backend"
 FRONTEND_DIR="$ROOT_DIR/frontend"
 ERP_DIR="$ROOT_DIR/erp-mock"
 COMPOSE_FILE="$ROOT_DIR/infraestructura-local/compose.yaml"
+INFRA_ENV="$ROOT_DIR/infraestructura-local/.env"
 BACKEND_ENV="$BACKEND_DIR/.env"
 BACKEND_VENV="$BACKEND_DIR/.venv"
 PYTHON="$BACKEND_VENV/bin/python"
@@ -23,6 +24,7 @@ done
 
 docker compose version >/dev/null 2>&1 || fail "Se necesita Docker Compose v2."
 [[ -f "$BACKEND_ENV" ]] || fail "Falta backend/.env. Crea ese archivo a partir de backend/.env.example y configura sus valores locales."
+[[ -f "$INFRA_ENV" ]] || fail "Falta infraestructura-local/.env. Crea ese archivo a partir de infraestructura-local/.env.example."
 [[ -f "$BACKEND_DIR/requirements.lock" ]] || fail "No se encontró backend/requirements.lock."
 [[ -f "$FRONTEND_DIR/package-lock.json" ]] || fail "No se encontró frontend/package-lock.json."
 
@@ -46,7 +48,7 @@ npm ci --prefix "$FRONTEND_DIR"
 
 printf 'Iniciando PostgreSQL/pgvector...\n'
 docker compose \
-  --env-file "$BACKEND_ENV" \
+  --env-file "$INFRA_ENV" \
   --file "$COMPOSE_FILE" \
   up --detach --wait postgres
 

@@ -15,7 +15,7 @@ Prototipo de gestión de compras asistida por inteligencia artificial para Brezo
 ├── docs/
 │   ├── adr/           # Decisiones arquitectónicas
 │   └── sdd/           # Especificaciones, criterios y plan de trabajo
-├── scripts/           # Arranque local y sincronización selectiva
+├── scripts/           # Arranque local
 ├── contratos/         # Contratos PDF originales
 ├── politica/          # Política de compras original
 └── usuarios.json      # Usuarios de demostración
@@ -27,7 +27,11 @@ El backend y el frontend describen con más detalle su estado en [backend/README
 
 Requisitos: `uv`, Node.js/npm, `curl` y Docker con Docker Compose v2. `uv` prepara Python 3.12.3 para el backend.
 
-Si aún no existe `backend/.env`, créalo copiando `backend/.env.example` y configura al menos `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `ERP_API_KEY`. La clave `ERP_API_KEY` se comparte con el ERP mock. No guardes el archivo `.env` en Git.
+Si aún no existen los archivos locales, créalos a partir de
+`backend/.env.example` e `infraestructura-local/.env.example`. Configura en
+`backend/.env` la conexión de la aplicación y `ERP_API_KEY`; configura en
+`infraestructura-local/.env` las variables de PostgreSQL para Compose. La clave
+`ERP_API_KEY` se comparte con el ERP mock. No guardes los archivos `.env` en Git.
 
 Desde la raíz del repositorio:
 
@@ -44,7 +48,7 @@ El script sincroniza el backend desde `backend/requirements.lock`, instala el fr
 | ERP mock | `http://127.0.0.1:8100` |
 | PostgreSQL | `127.0.0.1:5432` por defecto |
 
-Pulsa Ctrl+C para detener frontend, backend y ERP mock. PostgreSQL y el volumen persisten; para detener el contenedor sin borrar datos, ejecuta `docker compose --env-file backend/.env -f infraestructura-local/compose.yaml down`. El lanzador no aplica migraciones ni seeds. El inventario del esquema declarado por las migraciones está en [docs/sdd/05-database.spec.md](docs/sdd/05-database.spec.md); revisa y aplica los SQL aparte antes de usar endpoints que requieran esas tablas.
+Pulsa Ctrl+C para detener frontend, backend y ERP mock. PostgreSQL y el volumen persisten; para detener el contenedor sin borrar datos, ejecuta `docker compose --env-file infraestructura-local/.env -f infraestructura-local/compose.yaml down`. El lanzador no aplica migraciones ni seeds. El inventario del esquema declarado por las migraciones está en [docs/sdd/05-database.spec.md](docs/sdd/05-database.spec.md); revisa y aplica los SQL aparte antes de usar endpoints que requieran esas tablas.
 
 ## Soluciones contempladas
 
@@ -76,8 +80,6 @@ Las credenciales y opciones de conexión se configuran mediante variables de ent
 | Script | Función |
 |---|---|
 | [`scripts/start-local.sh`](scripts/start-local.sh) | Sincroniza las dependencias fijadas, inicia PostgreSQL/pgvector y arranca ERP mock, backend y frontend. No ejecuta migraciones ni carga datos iniciales. |
-| [`scripts/backend-sincronizacion.sh`](scripts/backend-sincronizacion.sh), [`scripts/frontend-sincronizacion.sh`](scripts/frontend-sincronizacion.sh), [`scripts/erp-sincronizacion.sh`](scripts/erp-sincronizacion.sh), [`scripts/mcp-sincronizacion.sh`](scripts/mcp-sincronizacion.sh) y [`scripts/rag-sincronizacion.sh`](scripts/rag-sincronizacion.sh) | Cambian a la rama del componente y recuperan de `chore/ai-specs` las instrucciones de agente del componente y el propio script; requieren un árbol de trabajo limpio. |
-| [`scripts/main-sinronizacion.sh`](scripts/main-sinronizacion.sh) | Cambia a `main` y recupera desde `chore/ai-specs` los archivos añadidos o modificados, excepto `README.md`; requiere un árbol de trabajo limpio. |
 
 ## Monitorización
 

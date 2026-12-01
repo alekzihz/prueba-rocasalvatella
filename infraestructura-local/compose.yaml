@@ -2,9 +2,9 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?Configura POSTGRES_DB en backend/.env}
-      POSTGRES_USER: ${POSTGRES_USER:?Configura POSTGRES_USER en backend/.env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en backend/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?Configura POSTGRES_DB en infraestructura-local/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Configura POSTGRES_USER en infraestructura-local/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en infraestructura-local/.env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
