@@ -1,6 +1,9 @@
 const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? ''
 
 export const API_BASE_URL = configuredApiBaseUrl.replace(/\/$/, '')
+export const AUTH_LOGIN_ENDPOINT = import.meta.env.VITE_AUTH_LOGIN_ENDPOINT?.trim() || '/api/v1/auth/login'
+export const AUTH_ME_ENDPOINT = import.meta.env.VITE_AUTH_ME_ENDPOINT?.trim() || '/api/v1/auth/me'
+export const AUTH_LOGOUT_ENDPOINT = import.meta.env.VITE_AUTH_LOGOUT_ENDPOINT?.trim() || '/api/v1/auth/logout'
 export const CONTRACT_UPLOAD_ENDPOINT =
   import.meta.env.VITE_CONTRACT_UPLOAD_ENDPOINT?.trim() || '/api/v1/contratos/upload'
 
@@ -12,13 +15,15 @@ export const MAX_UPLOAD_SIZE_BYTES =
     : undefined
 
 export function getContractUploadUrl(): string {
+  return getApiUrl(CONTRACT_UPLOAD_ENDPOINT)
+}
+
+export function getApiUrl(endpoint: string): string {
   if (!API_BASE_URL) {
-    return CONTRACT_UPLOAD_ENDPOINT
+    return endpoint
   }
 
-  const endpoint = CONTRACT_UPLOAD_ENDPOINT.startsWith('/')
-    ? CONTRACT_UPLOAD_ENDPOINT
-    : `/${CONTRACT_UPLOAD_ENDPOINT}`
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
 
-  return `${API_BASE_URL}${endpoint}`
+  return `${API_BASE_URL}${normalizedEndpoint}`
 }

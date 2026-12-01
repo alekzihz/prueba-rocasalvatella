@@ -3,16 +3,18 @@
 Frontend de Brezo Workspace para contratos, políticas, compras y Brezo
 Intelligence.
 
-La rama `frontend` se encuentra actualmente en la primera fase **GUI-only**:
-la aplicación es navegable y utiliza datos de demostración locales. No realiza
-llamadas al backend, ERP, RAG ni MCP.
+La aplicación combina autenticación real contra el backend FastAPI con una
+interfaz de negocio todavía guiada por fixtures locales. El backend actual
+expone salud y sesión; los routers de contratos, proveedores, solicitudes y
+asistente aún están pendientes de implementación.
 
 ## Estado actual
 
 Incluido:
 
 - shell común con sidebar, topbar, breadcrumbs y modo demo;
-- login demo en memoria con perfiles solicitante, comprador y legal;
+- login real contra `/api/v1/auth/login`, `/api/v1/auth/me` y
+  `/api/v1/auth/logout`;
 - dashboard operativo;
 - listado y detalle de contratos;
 - selección local de PDF y vista previa de extracción demo;
@@ -22,18 +24,19 @@ Incluido:
 - responsive, focus visible y `prefers-reduced-motion`;
 - fixtures tipadas y stores Zustand para estado de sesión/UI.
 
-No incluido todavía:
+No conectado todavía:
 
-- autenticación real;
-- comunicación HTTP o persistencia;
-- carga real de contratos;
+- endpoints de negocio para contratos, proveedores y solicitudes;
+- carga real de contratos: el router backend existe como placeholder, sin
+  operación `POST /api/v1/contratos/upload` implementada;
 - integración ERP/RAG/MCP;
 - creación, aprobación o rechazo real de solicitudes;
 - amCharts 5 y Three.js.
 
-Los datos visibles en esta fase deben interpretarse como demostración. La UI no
+Los datos de negocio visibles deben interpretarse como demostración. La UI no
 presenta una extracción, persistencia, aprobación o registro en ERP como
-confirmado por un servidor.
+confirmado por un servidor. La identidad y el rol del usuario sí proceden del
+backend después de un login válido.
 
 ## Arranque
 
@@ -68,7 +71,7 @@ comodines ni versiones abiertas. Si se modifica `package.json`, mantener
 
 | Ruta | Pantalla |
 | --- | --- |
-| `/login` | Acceso demo |
+| `/login` | Acceso corporativo conectado al backend |
 | `/` | Control operativo |
 | `/contratos` | Gestión de contratos |
 | `/contratos/nuevo` | Subida y vista previa de contrato |
@@ -78,8 +81,8 @@ comodines ni versiones abiertas. Si se modifica `package.json`, mantener
 | `/intelligence/gestionar` | Agente de solicitudes |
 | `/solicitudes` | Solicitudes de compra |
 
-El selector de rol del login es exclusivamente una herramienta de demostración;
-no implementa autorización.
+El rol del login no se selecciona en el cliente: se obtiene de `/auth/me` y no
+se utiliza como sustituto de la autorización efectiva del backend.
 
 ## Arquitectura actual
 
@@ -90,19 +93,22 @@ src/
   demo/                # fixtures y resultados de demostración
   lib/                 # validación y utilidades
   pages/               # pantallas navegables
-  services/            # contratos de servicios; API futura
-  stores/              # estado global limitado con Zustand
+  services/            # adaptador de autenticación y contratos API futuros
+  stores/              # sesión real y estado global limitado con Zustand
   types/               # tipos de dominio y respuestas
 ```
 
-El flujo de datos de la primera fase es:
+El flujo de datos actual es:
 
 ```text
-Página → feature visual → datos demo locales
+Login → API de autenticación → token bearer en memoria → actor autenticado
+Página de negocio → feature visual → fixtures locales
 ```
 
-La integración futura sustituirá el origen de datos por adaptadores API sin
-hacer que las páginas conozcan los detalles del backend.
+Los adaptadores API mantienen los detalles HTTP fuera de las páginas. El token
+no se guarda en `localStorage`; se conserva en memoria y se revoca en logout.
+Una recarga del navegador requiere iniciar sesión de nuevo mientras no exista
+una estrategia de renovación aprobada.
 
 ### Estado global
 
@@ -128,9 +134,10 @@ de todos los datos.
 | `vite` | `6.4.6` | Desarrollo y build |
 | `typescript` | `5.9.3` | Tipado |
 | `vitest` | `3.2.7` | Tests |
+| `@amcharts/amcharts5` | `5.25.0` | Gráficas del dashboard |
 
-amCharts 5 y Three.js no forman parte todavía de las dependencias. amCharts se
-evaluará para las gráficas del dashboard; Three.js queda como experiencia
+amCharts 5 se carga de forma diferida únicamente en el dashboard y utiliza
+fixtures claramente marcadas como demo. Three.js queda como experiencia
 opcional y secundaria, siempre con carga diferida.
 
 ## Diseño y referencias
@@ -151,11 +158,11 @@ La interfaz sigue el design system de Brezo Workspace:
 La especificación completa está en `docs/sdd/03-frontend.spec.md` de la rama
 de especificaciones frontend.
 
-## Integración backend futura
+## Integración backend pendiente
 
-La integración se realizará después de cerrar los contratos REST y las
-decisiones de autenticación, permisos, extracción, confirmación e idempotencia.
-Como mínimo deberán definirse contratos para:
+La autenticación ya está conectada al backend disponible en la rama `backend`.
+El resto de la integración se realizará cuando existan contratos REST
+implementados para:
 
 - sesión y usuario autenticado;
 - contratos, extracción y evidencias;
@@ -165,12 +172,12 @@ Como mínimo deberán definirse contratos para:
 - conversaciones y citas del asistente;
 - auditoría y resultados ambiguos del ERP.
 
-La autorización real siempre pertenecerá al backend. El frontend no debe
-confiar en un rol enviado por el cliente, repetir automáticamente una mutación
-ambigua ni mostrar datos reservados al solicitante.
+La autorización real siempre pertenece al backend. El frontend no confía en un
+rol enviado por el cliente, no repite automáticamente una mutación ambigua y
+no presenta los fixtures como datos autorizados del servidor.
 
 ## Seguimiento
 
 El backlog operativo está en [`TASKS.md`](./TASKS.md). La siguiente fase es
 completar componentes base, estados de contrato, filtros y pruebas de la
-interfaz antes de incorporar gráficas o integración API.
+interfaz antes de conectar los routers de negocio de la rama `backend`.

@@ -8,6 +8,7 @@ import type {
 export type UploadProgressHandler = (progress: number) => void
 
 export interface UploadContractOptions {
+  accessToken?: string
   onUploadProgress?: UploadProgressHandler
   onUploadComplete?: () => void
 }
@@ -37,6 +38,9 @@ export function uploadContract(
     request.open('POST', getContractUploadUrl())
     request.responseType = 'text'
     request.setRequestHeader('Accept', 'application/json')
+    if (options.accessToken) {
+      request.setRequestHeader('Authorization', `Bearer ${options.accessToken}`)
+    }
 
     request.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable) {

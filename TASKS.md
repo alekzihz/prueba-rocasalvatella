@@ -3,20 +3,21 @@
 ## Estado actual
 
 - Rama: `frontend`.
-- Alcance activo: **GUI-only**, sin interacción con backend.
+- Alcance activo: **GUI + autenticación backend**; las operaciones de negocio
+  siguen usando fixtures hasta que existan sus routers REST.
 - SDD canónico actualizado en el worktree principal:
   `docs/sdd/03-frontend.spec.md`.
 - Skill instalada: `vercel-react-best-practices`.
-- Primera pantalla de subida PDF existente, todavía conectada a un servicio XHR
-  sustituida en esta tanda por una vista previa local sin XHR.
-- Tests actuales: 10 pasando.
+- La subida PDF mantiene una vista previa local: el router backend de contratos
+  todavía no implementa `POST /api/v1/contratos/upload`.
+- Tests actuales: 13 pasando.
 - Router y Zustand instalados con versiones exactas.
-- amCharts y Three.js siguen fuera de alcance.
+- amCharts 5 está integrado en el dashboard; Three.js sigue fuera de alcance.
 
 ## Reglas de ejecución
 
 - Trabajar únicamente en este worktree y en la rama `frontend`.
-- No conectar el frontend al backend durante la fase GUI-only.
+- No inventar endpoints de negocio que el backend todavía no exponga.
 - No mostrar datos demo como confirmados por ERP, RAG o backend.
 - No inventar porcentajes de subida, extracción o persistencia.
 - Mantener `reference/` como referencia estática.
@@ -70,7 +71,7 @@
       dashboard.
 - [x] Crear datos demo tipados y stores de autenticación/UI.
 - [x] Añadir indicadores visibles `Datos de demostración`.
-- [x] Añadir selector demo de solicitante, comprador y legal.
+- [x] Obtener identidad y rol del backend para el shell autenticado.
 - [ ] Crear guardia de desarrollo que detecte llamadas de red no autorizadas.
 - [x] Desconectar `uploadContract` de la primera fase sin eliminar el contrato
       de servicio futuro.
@@ -81,9 +82,10 @@
 
 - [x] Implementar pantalla basada en `acceso-corporativo.html`.
 - [x] Implementar validación local y estado de error.
-- [x] Implementar sesión demo en memoria.
+- [x] Conectar login, `/auth/me` y logout con el backend FastAPI.
+- [x] Mantener el token bearer únicamente en memoria.
 - [x] Implementar logout y protección visual de rutas.
-- [x] Cubrir variantes por rol sin presentarlas como autorización real.
+- [x] Mostrar el rol devuelto por `/auth/me` sin convertirlo en autorización cliente.
 
 ### Gestión de contratos
 
@@ -147,10 +149,10 @@
 - [x] Implementar accesos rápidos.
 - [x] Implementar solicitudes recientes.
 - [x] Implementar contratos próximos a vencer.
-- [ ] Decidir si se incorpora amCharts 5.
-- [ ] Si se incorpora, cargarlo solo en el chunk del dashboard.
-- [ ] Implementar gráfico de solicitudes por estado.
-- [ ] Implementar gráfico de vencimientos.
+- [x] Decidir e incorporar amCharts 5.
+- [x] Cargarlo de forma diferida solo en el dashboard.
+- [x] Implementar gráfico de solicitudes por estado.
+- [x] Implementar gráfico de vencimientos.
 - [ ] Cubrir estados sin datos y error visual.
 
 ## Fase 6 — Calidad y cierre GUI — P1
@@ -176,24 +178,25 @@
 - [ ] Aplicar lazy loading y `prefers-reduced-motion`.
 - [ ] Decidir inclusión o descarte antes de añadirlo al dashboard.
 
-## Fase 8 — Integración backend futura — P2
+## Fase 8 — Integración backend — P2
 
-- [ ] Aprobar contratos REST de autenticación y sesión.
+- [x] Conectar contratos REST disponibles de autenticación y sesión.
 - [ ] Aprobar contratos de contratos, extracción y evidencias.
 - [ ] Aprobar contratos de política y RAG.
 - [ ] Aprobar contratos de proveedores y solicitudes.
 - [ ] Aprobar confirmación, idempotencia y estados ambiguos.
 - [ ] Sustituir adaptadores demo por adaptadores API.
 - [ ] Añadir TanStack Query u otra solución de estado remoto aprobada.
-- [ ] Integrar autenticación real sin guardar credenciales en `localStorage`.
+- [x] Integrar autenticación real sin guardar credenciales en `localStorage`.
 - [ ] Añadir manejo de `401`, `403`, `404`, `409`, `422`, `503` y timeout.
 - [ ] Añadir E2E contra backend controlado.
 - [ ] Verificar que la autorización efectiva permanece en backend.
 
-## Definición de terminado de la fase GUI-only
+## Definición de terminado de la fase GUI con autenticación
 
 - [ ] Todas las rutas previstas son navegables.
-- [ ] No se realiza ninguna llamada de red.
+- [x] No se realizan llamadas de negocio no soportadas; la sesión usa solo los
+      endpoints backend implementados.
 - [ ] Los fixtures están claramente marcados como demo.
 - [ ] Login, contratos, política, asistentes, solicitudes y dashboard tienen
       estados principales representados.
@@ -206,6 +209,6 @@
 
 ## Siguiente tarea recomendada
 
-Implementar la Fase 1: router, `AppShell`, tokens visuales, componentes base,
-fixtures y modo demo. No comenzar todavía con amCharts, Three.js ni integración
-API.
+Implementar los routers backend de contratos y solicitudes, acordar sus
+esquemas REST y conectar cada pantalla mediante adaptadores API. No comenzar
+todavía con amCharts ni Three.js.

@@ -834,6 +834,11 @@ button:disabled {
   gap: 16px;
 }
 
+.dashboard-chart {
+  height: 224px;
+  width: 100%;
+}
+
 .bar-row {
   align-items: center;
   display: grid;

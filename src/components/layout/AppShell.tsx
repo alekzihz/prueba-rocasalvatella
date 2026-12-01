@@ -1,5 +1,4 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { demoUsers } from '../../demo/fixtures'
 import { useAuthStore } from '../../stores/auth-store'
 import { useUiStore } from '../../stores/ui-store'
 
@@ -12,13 +11,11 @@ const navigationItems = [
 ]
 
 export function AppShell() {
-  const { role, signOut } = useAuthStore()
+  const { user, signOut } = useAuthStore()
   const isSidebarCollapsed = useUiStore((state) => state.isSidebarCollapsed)
   const toggleSidebar = useUiStore((state) => state.toggleSidebar)
   const navigate = useNavigate()
   const location = useLocation()
-  const user = demoUsers[role]
-
   function handleSignOut() {
     signOut()
     navigate('/login')
@@ -68,19 +65,24 @@ export function AppShell() {
           </div>
           <div className="topbar-user">
             <div className="topbar-user-copy">
-              <strong>{user.name}</strong>
-              <span>{user.roleLabel}</span>
+              <strong>{user?.email ?? 'Usuario autenticado'}</strong>
+              <span>{formatRole(user?.role)}</span>
             </div>
             <button aria-label="Cerrar sesión" className="button button-ghost button-small" onClick={handleSignOut} type="button">
               Salir
             </button>
           </div>
         </header>
-        <div className="demo-ribbon">Modo demostración · Las operaciones no se envían al backend</div>
+        <div className="demo-ribbon">Sesión autenticada · Los datos de negocio siguen en modo demostración</div>
         <main className="app-content"><Outlet /></main>
       </div>
     </div>
   )
+}
+
+function formatRole(role: string | undefined): string {
+  if (!role) return 'Identidad no disponible'
+  return role.charAt(0).toUpperCase() + role.slice(1)
 }
 
 function getSectionLabel(pathname: string): string {

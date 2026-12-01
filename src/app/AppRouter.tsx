@@ -15,11 +15,11 @@ export function AppRouter() {
 }
 
 function LoginRoute() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-  return isAuthenticated ? <Navigate replace to="/" /> : <LoginPage />
+  const status = useAuthStore((state) => state.status)
+  return status === 'authenticated' ? <Navigate replace to="/" /> : <LoginPage />
 }
 
 function ProtectedRoutes() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-  return isAuthenticated ? <Outlet /> : <Navigate replace to="/login" />
+  const status = useAuthStore((state) => state.status)
+  return status === 'authenticated' ? <Outlet /> : <Navigate replace to="/login" />
 }

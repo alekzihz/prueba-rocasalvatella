@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { ContractExpiryChart, RequestStatusChart } from '../components/charts/DashboardCharts'
 import { demoPurchaseRequests } from '../demo/fixtures'
 import { DemoNotice, PageFrame } from '../components/layout/PageFrame'
 
@@ -28,15 +29,11 @@ export function DashboardPage() {
       <div className="dashboard-grid">
         <section className="panel-card" aria-labelledby="status-chart-title">
           <div className="panel-heading"><div><p className="eyebrow">Analítica demo</p><h2 id="status-chart-title">Solicitudes por estado</h2></div><span className="panel-meta">46 expedientes</span></div>
-          <div className="bar-chart" aria-label="Gráfico de solicitudes por estado demo" role="img">
-            <div className="bar-row"><span>Pendientes</span><div><i style={{ width: '52%' }} /></div><strong>11</strong></div>
-            <div className="bar-row"><span>Aprobadas</span><div><i className="bar-success" style={{ width: '76%' }} /></div><strong>31</strong></div>
-            <div className="bar-row"><span>Rechazadas</span><div><i className="bar-error" style={{ width: '18%' }} /></div><strong>4</strong></div>
-          </div>
+          <RequestStatusChart />
         </section>
         <section className="panel-card" aria-labelledby="expiry-title">
           <div className="panel-heading"><div><p className="eyebrow">Calendario demo</p><h2 id="expiry-title">Próximos vencimientos</h2></div><span className="panel-meta">6 meses</span></div>
-          <div className="expiry-list"><div><span>Dic 2026</span><strong>4 contratos</strong></div><div><span>Ene 2027</span><strong>7 contratos</strong></div><div><span>Feb 2027</span><strong>3 contratos</strong></div></div>
+          <ContractExpiryChart />
         </section>
       </div>
       <section className="panel-card recent-panel" aria-labelledby="recent-title">
