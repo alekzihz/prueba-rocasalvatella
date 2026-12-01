@@ -1,8 +1,13 @@
 # Instrucciones del backend
 
-Aplican las instrucciones globales de [AGENTS.md](../AGENTS.md) y la especificación de [backend](../docs/sdd/02-backend.spec.md). El proyecto sigue en fase de especificación: no implementar ni instalar dependencias hasta la aprobación indicada allí.
+Aplican las instrucciones globales de [AGENTS.md](../AGENTS.md) y la especificación de [backend](../docs/sdd/02-backend.spec.md). El responsable ha autorizado la implementación incremental de identidad, documentos y RAG; las decisiones pendientes siguen requiriendo resolución antes de la funcionalidad que dependa de ellas.
 
-## Stack previsto
+## Skills de dependencias
+
+- Para cambios en FastAPI, consultar `.agents/skills/fastapi/SKILL.md` y las referencias relevantes. La skill procede del paquete instalado en `.venv`; si el enlace no funciona, comunicarlo y usar la documentación oficial disponible.
+- Para descubrir o comprobar skills suministradas por bibliotecas, consultar `.agents/skills/library-skills/SKILL.md`. No instalar dependencias ni modificar enlaces automáticamente sin autorización.
+
+## Stack y convenciones
 
 - Usar FastAPI como adaptador HTTP, con `APIRouter` por capacidad y registro mediante `app.include_router`.
 - Usar Pydantic para los esquemas de entrada y salida REST; mantenerlos separados de las entidades de dominio.

@@ -1,6 +1,6 @@
 # Backlog trazable por componente
 
-Todos los estados son **pendiente**; la implementación comienza únicamente tras aprobación. Las rutas son previstas, no creadas. Los IDs BR y criterios se definen en [sistema](00-system.spec.md) y [aceptación](acceptance.md).
+Los estados indican el trabajo restante; existe una implementación parcial en `backend`, todavía sin integración completa ni validación de extremo a extremo. Las rutas de la tabla son orientativas. Los IDs BR y criterios se definen en [sistema](00-system.spec.md) y [aceptación](acceptance.md).
 
 | ID / objetivo | Especificación y archivos previstos | Dependencias | Aceptación y verificaciones | Estado |
 |---|---|---|---|---|
@@ -11,9 +11,9 @@ Todos los estados son **pendiente**; la implementación comienza únicamente tra
 | T-05 Esquema, seeds y auditoría | 05, 06; `backend/migrations/`, persistencia y tests | T-02, DEC-07–09/11 | NFR-05 y BR-13/14; migración y seeds repetibles, integración DB | Pendiente |
 | T-06 Carga y extracción estructurada de contratos | 02, 04, 05, aceptación; endpoint/caso de uso de carga, almacenamiento, extracción PDF y persistencia | T-02/05, DEC-05/08 y DEC-01 para autorización | BR-03/07; validación, hash, extracción con procedencia por campo/página, estado de revisión, duplicado/error; integración DB y ERP cuando aplique | Pendiente |
 | T-07 Ingesta RAG de contratos y política | 04–06, aceptación; rama `backend`: `backend/rag/`, puertos, adaptadores RAG/pgvector y evaluación | T-05/06, DEC-09; modelo MiniLM inicial; DEC-01 para autorización | BR-08/09; carga/ingesta de ambos corpus, indexación y búsqueda únicas en pgvector, hash/procedencia, reingesta idempotente, citas, abstención y filtración por rol; sin imports RAG a backend concreto | Pendiente |
-| T-08 REST y MCP | 01, 02, 06; `backend/app/adapters/inbound/`, `mcp/`, tests | T-03/04/07, DEC-10 | BR-12; contratos, paridad, identidad, lifecycle y mutaciones confirmadas | Pendiente |
+| T-08 REST y MCP | 01, 02, 06; `backend/app/adapters/inbound/`, `backend/brezo_mcp/`, tests | T-03/04/07, DEC-10 | BR-12; contratos, paridad, identidad, lifecycle y mutaciones confirmadas | Pendiente |
 | T-09 Interfaz | 03; `frontend/`, `tests/e2e/` | T-08, DEC-12 | UI-01; flujos por rol, confirmación y manejo de errores, E2E | Pendiente |
 | T-10 Infraestructura y cierre | 07 y aceptación; `infra/`, compose, CI, `scripts/validate.sh` | T-02–09, DEC-09/12 | INF-01; suites completas, dependencias y arquitectura en CI reproducible | Pendiente |
 | T-11 Identidad local y conexión PostgreSQL demo | AUTH-01 en 02, 05, 06 y ADR-0008; configuración, persistencia, usuarios, sesión y pruebas | Aprobación AUTH-01, DEC-01/09; validación de empleado por puerto ERP; DEC-10 para MCP | Criterios AUTH-01 en aceptación: conexión, seed repetible, login, revocación, aislamiento y ERP indisponible; paridad MCP tras DEC-10 | Pendiente |
 
-La primera tarea técnica propuesta es T-02: preparar el esqueleto y un control de dependencias arquitectónicas, con revisión antes de añadir lógica. T-01 es el paso previo de decisión y aprobación.
+La siguiente iteración revisa compatibilidad de modelos y migraciones, completa primer acceso y puertos de embeddings, y conecta la subida una vez confirmados la cuenta responsable y los permisos de indexación.

@@ -1,8 +1,32 @@
 # Registro de aclaraciones de especificación
 
+## 2026-12-01 — Ruta del asistente documental
+
+El responsable solicita conectar el asistente. Se implementa `POST /api/v1/asistente/preguntar` con actor autenticado, recuperación filtrada por rol, generador Anthropic y registro de la conversación. La integración con el proveedor real, la configuración de modelo y las condiciones de tratamiento de datos quedan pendientes de validar.
+
+## 2026-12-01 — Adaptador LLM de Anthropic
+
+El responsable selecciona Anthropic para el adaptador de respuestas y extracción estructurada. La aplicación conserva los puertos y la autorización previa; el modelo, región, coste, tratamiento de datos y habilitación de rutas siguen pendientes de configurar o validar.
+
+## 2026-12-01 — Quinta cuenta responsable
+
+El responsable decide conservar las cuatro cuentas ERP y añadir `responsable@brezo.com` con rol `responsable` y acceso a contratos reservados. Como el ERP suministrado contiene únicamente E-01 a E-04, se reserva `E-05` para esta cuenta administrativa local, sin validación ERP; las operaciones que exigen empleado ERP requieren una vinculación válida.
+
+## 2026-12-01 — Rol de la cuenta responsable
+
+El responsable establece que `responsable@brezo.com` tendrá el rol `responsable`. Se consulta si esa cuenta sustituye una de las cuatro existentes o se añade como quinta, y si podrá consultar información contractual reservada.
+
+## 2026-12-01 — Responsable de carga e indexación
+
+La cuenta `responsable@brezo.com` es la única autorizada para subir documentos y activar la indexación. Se consultó inicialmente si debía sustituir una de las cuatro cuentas; la decisión posterior establece una quinta cuenta local. El proveedor LLM permanece sin seleccionar y se prepara mediante un puerto.
+
+## 2026-12-01 — Modelo inicial de documentos y acceso
+
+El responsable decide usar `fragmentos_rag` con referencia al documento, `modelo_embedding` y `version_pipeline`, sin `indices_rag` en el diseño inicial; separar los archivos en `backend/data/contratos/` y `backend/data/politicas/`; y reservar la subida a la cuenta designada del responsable de compras. Se acordaron inicialmente cuatro cuentas demo, con contraseña inicial común almacenada como hash y cambio obligatorio al primer acceso, sin reglas adicionales de longitud o complejidad. La decisión posterior añade una quinta cuenta local; véase [propuesta de modelos e ingesta](propuesta-modelos-ingesta.md).
+
 ## 2026-11-30 — Ubicación de archivos de RAG
 
-El responsable ha indicado que los archivos se conservarán físicamente en el servidor, dentro de `backend/data/contratos/` y `backend/data/politica/`. PostgreSQL guardará referencias y contenido indexado, no el PDF binario. Los originales del kit se conservan intactos.
+El responsable indicó inicialmente las rutas `backend/data/contratos/` y `backend/data/politica/`. La decisión posterior del 1 de diciembre cambia la segunda a `backend/data/politicas/`. PostgreSQL guardará referencias y contenido indexado, no el PDF binario. Los originales del kit se conservan intactos.
 
 ## 2026-11-30 — SQLAlchemy para persistencia backend
 
