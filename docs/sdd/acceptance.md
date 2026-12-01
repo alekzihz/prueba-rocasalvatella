@@ -25,6 +25,9 @@ Los criterios detallan BR-03/07/09 y RAG-01 en [RAG](04-rag.spec.md); la autenti
 - Formato no permitido, fichero corrupto, límite excedido o ausencia de texto extraíble se informa como fallo; no deja contenido indexado parcialmente.
 - Una única subida exige sesión válida, cambio inicial de contraseña completado y autorización de la cuenta designada del responsable de compras. Cambiar tipo, rol o clasificación enviados por cliente no permite elevar permisos; las demás cuentas no pueden subir.
 - Solicitantes no reciben importes, tarifas ni penalizaciones en resultados, citas ni contexto RAG; documentos recuperados no alteran instrucciones ni reglas.
+- Por decisión del proyecto, el rol `responsable` puede consultar información contractual reservada, como comprador y legal; esta ampliación no se atribuye al texto de la política.
+- El adaptador Anthropic se abstiene si no recibe evidencia y rechaza citas que no correspondan a documento, hash, página y texto suministrados. La extracción omite campos sin cita literal válida y mantiene la revisión humana; comprobar citas no garantiza por sí solo que la respuesta sea correcta.
+- La ruta del asistente exige sesión y primer acceso completado; la recuperación se filtra con el rol autenticado y solo el texto autorizado llega al generador. Sin evidencia se abstiene sin llamar al modelo. El intercambio se guarda con el correo autenticado y las fuentes consultadas; si falla la persistencia, no se presenta como guardado.
 
 ## Identidad local de demo propuesta (AUTH-01)
 
@@ -34,8 +37,8 @@ Los siguientes criterios desarrollan BR-01/02 y NFR-05 y están pendientes de ap
 - Una petición sin sesión, con sesión caducada o cerrada no accede a rutas protegidas; logout invalida la sesión y desactivar una cuenta impide el uso posterior de sus sesiones.
 - Identidad o rol manipulados en peticiones o argumentos de herramientas no conceden privilegios; REST y MCP aplican los mismos autorizadores al actor autenticado.
 - Con ERP no disponible, una cuenta local existente puede iniciar sesión si PostgreSQL está disponible; una operación dependiente de ERP informa de su indisponibilidad.
-- La creación de cuentas consulta la API ERP; empleado inexistente o ERP indisponible impiden crear la cuenta afectada. Repetir el comando no duplica cuentas ni restablece contraseñas existentes inadvertidamente.
-- Las cuatro cuentas de demo requieren cambiar la contraseña inicial antes de acceder a operaciones ordinarias; el cambio persiste, no exige reglas adicionales de longitud o complejidad y no se revierte al repetir la importación.
+- La creación de cada cuenta ERP consulta la API ERP; empleado inexistente o ERP indisponible impiden crear la cuenta afectada. La quinta cuenta `E-05` es administrativa local y no se valida contra ERP. Repetir el comando no duplica cuentas ni restablece contraseñas existentes inadvertidamente.
+- Las cuentas de demo requieren cambiar la contraseña inicial antes de acceder a operaciones ordinarias; el cambio persiste, no exige reglas adicionales de longitud o complejidad y no se revierte al repetir la importación.
 - En DB solo se guardan hashes de contraseñas; contraseñas, hashes, tokens y credenciales de conexión no aparecen en respuestas ni logs. La conexión falla de forma controlada sin divulgar secretos.
 
 Verificación prevista: pruebas unitarias de autenticación y autorización; integración PostgreSQL y ERP falso; pruebas HTTP de sesión, revocación y seguridad; pruebas de paridad REST/MCP cuando se concrete DEC-10.

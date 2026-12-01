@@ -12,7 +12,7 @@ Mantener cuentas locales en PostgreSQL con contraseña protegida mediante hash y
 
 Para la demo, emitir bearer tokens opacos con duración de 45 minutos. Persistir solo su hash en la tabla de sesiones y revocarlos en logout.
 
-La decisión posterior del responsable establece cuatro cuentas demo importadas de `usuarios.json`, contraseña inicial común almacenada como hash con sal y cambio obligatorio en el primer acceso antes de permitir operaciones ordinarias. No se imponen requisitos adicionales de longitud o complejidad. Véanse [AUTH-01](../sdd/02-backend.spec.md) y el [registro de cambios](../sdd/registro-cambios.md).
+La decisión posterior del responsable establece cuatro cuentas demo importadas de `usuarios.json` y una quinta cuenta administrativa local `E-05`, contraseña inicial común almacenada como hash con sal y cambio obligatorio en el primer acceso antes de permitir operaciones ordinarias. No se imponen requisitos adicionales de longitud o complejidad. Véanse [AUTH-01](../sdd/02-backend.spec.md) y el [registro de cambios](../sdd/registro-cambios.md).
 
 ## Consecuencias y pendientes
 

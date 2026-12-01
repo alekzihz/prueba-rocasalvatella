@@ -1,8 +1,14 @@
 # Registro de aclaraciones de especificación
 
+## 2026-12-01 — Responsable local y asistente Anthropic
+
+El responsable decide conservar las cuatro cuentas ERP y añadir `responsable@brezo.com` con ID local `E-05` y rol `responsable`. Esta cuenta administra la carga e indexación y puede consultar información contractual reservada; las operaciones que exigen empleado ERP requieren una vinculación válida.
+
+Se selecciona Anthropic para respuestas y extracción. En la rama de desarrollo se prepara `POST /api/v1/asistente/preguntar` con actor autenticado, recuperación filtrada por rol y registro de la conversación. La integración con el proveedor real, la configuración de modelo y las condiciones de tratamiento de datos siguen pendientes de validar.
+
 ## 2026-12-01 — Modelo inicial de documentos y acceso
 
-El responsable decide usar `fragmentos_rag` con referencia al documento, `modelo_embedding` y `version_pipeline`, sin `indices_rag` en el diseño inicial; separar los archivos en `backend/data/contratos/` y `backend/data/politicas/`; y reservar la subida a la cuenta designada del responsable de compras. Se conservan cuatro cuentas demo, con contraseña inicial común almacenada como hash y cambio obligatorio al primer acceso, sin reglas adicionales de longitud o complejidad. Véase [propuesta de modelos e ingesta](propuesta-modelos-ingesta.md) para el correo por identificar, la autorización de indexación y las demás decisiones pendientes.
+El responsable decide usar `fragmentos_rag` con referencia al documento, `modelo_embedding` y `version_pipeline`, sin `indices_rag` en el diseño inicial; separar los archivos en `backend/data/contratos/` y `backend/data/politicas/`; y reservar la subida a la cuenta designada del responsable de compras. Se acordaron inicialmente cuatro cuentas demo; una decisión posterior añade una quinta cuenta local. Todas usan una contraseña inicial común almacenada como hash y requieren cambiarla al primer acceso, sin reglas adicionales de longitud o complejidad. Véase [propuesta de modelos e ingesta](propuesta-modelos-ingesta.md) para las decisiones vigentes y los asuntos pendientes.
 
 ## 2026-11-30 — Ubicación de archivos de RAG
 
