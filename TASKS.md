@@ -86,7 +86,8 @@
 - [x] Implementar validación local y estado de error.
 - [x] Conectar login, `/auth/me` y logout con el backend FastAPI.
 - [x] Implementar el flujo de primer acceso con `/auth/cambiar-password`.
-- [x] Mantener el token bearer únicamente en memoria.
+- [x] Mantener el token bearer fuera de `localStorage` y limitarlo a la pestaña.
+- [x] Restaurar la sesión de la pestaña tras recargar y validarla con `/auth/me`.
 - [x] Implementar logout y protección visual de rutas.
 - [x] Mostrar el rol devuelto por `/auth/me` sin convertirlo en autorización cliente.
 

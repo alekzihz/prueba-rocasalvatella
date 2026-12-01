@@ -108,15 +108,15 @@ src/
 El flujo de datos actual es:
 
 ```text
-Login → API de autenticación → token bearer en memoria → actor autenticado
+Login → API de autenticación → token bearer en sessionStorage → actor autenticado
 Carga PDF → API documental → documento almacenado → extracción pendiente
 Página de negocio → feature visual → fixtures locales
 ```
 
 Los adaptadores API mantienen los detalles HTTP fuera de las páginas. El token
-no se guarda en `localStorage`; se conserva en memoria y se revoca en logout.
-Una recarga del navegador requiere iniciar sesión de nuevo mientras no exista
-una estrategia de renovación aprobada.
+no se guarda en `localStorage`: se conserva en `sessionStorage`, se valida
+contra `/auth/me` al recargar y se revoca en logout. Una nueva pestaña no
+hereda la sesión.
 
 ### Estado global
 

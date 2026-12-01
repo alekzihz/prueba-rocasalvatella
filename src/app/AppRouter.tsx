@@ -18,18 +18,33 @@ export function AppRouter() {
 
 function LoginRoute() {
   const { status, user } = useAuthStore()
+  if (status === 'restoring') return <SessionRestoringPage />
   if (status !== 'authenticated') return <LoginPage />
   return <Navigate replace to={user?.firstAccess ? '/cambiar-password' : '/'} />
 }
 
 function FirstAccessRoute() {
   const { status, user } = useAuthStore()
+  if (status === 'restoring') return <SessionRestoringPage />
   if (status !== 'authenticated') return <Navigate replace to="/login" />
   return user?.firstAccess ? <FirstAccessPage /> : <Navigate replace to="/" />
 }
 
 function ProtectedRoutes() {
   const { status, user } = useAuthStore()
+  if (status === 'restoring') return <SessionRestoringPage />
   if (status !== 'authenticated') return <Navigate replace to="/login" />
   return user?.firstAccess ? <Navigate replace to="/cambiar-password" /> : <Outlet />
+}
+
+function SessionRestoringPage() {
+  return (
+    <main className="login-page">
+      <section aria-live="polite" className="login-card">
+        <p className="eyebrow">Sesión</p>
+        <h1>Comprobando sesión…</h1>
+        <p>Estamos validando tu sesión con el backend.</p>
+      </section>
+    </main>
+  )
 }
