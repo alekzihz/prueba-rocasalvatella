@@ -1,6 +1,6 @@
 # Plan incremental de implementación propuesto
 
-Las decisiones marcadas requieren validación antes de la funcionalidad dependiente. Existe una base técnica parcial en la rama `backend`; no equivale a completar las fases ni a aprobar las decisiones pendientes.
+Existe una base técnica parcial en `backend`; no equivale a completar las fases. Las decisiones pendientes requieren validación antes de la funcionalidad dependiente.
 
 1. **Cierre de especificación.** Resolver DEC-01…DEC-12 según la fase afectada, aprobar ADRs y fijar criterios de autenticación, estados y retención.
 2. **Esqueleto verificable.** Completar estructura hexagonal, configuración validada, composición y tests de arquitectura sobre la base existente; el MCP continúa bloqueado mientras no disponga de autenticación.
@@ -17,7 +17,7 @@ El backlog por componente, dependencias, rutas previstas y verificaciones está 
 
 | ID | Decisión/ambigüedad | Alternativas y recomendación |
 |---|---|---|
-| DEC-01 | Mecanismo de autenticación demo/MVP | Para demo: cuatro cuentas ERP y una cuenta administrativa local `E-05`, sin consulta ERP en login; bearer opaco de 45 minutos, hash persistido y revocación en logout ([AUTH-01](02-backend.spec.md), [ADR-0009](../adr/0009-identidad-local-demo.md)). Contraseña inicial común y cambio obligatorio al primer acceso. Pendientes: política antiintentos, fuente/actualización de sociedad y restablecimiento posterior. Producción requiere decisión separada. |
+| DEC-01 | Mecanismo de autenticación demo/MVP | Para demo: cuatro cuentas ERP y una cuenta administrativa local `E-05`, sin consulta ERP en login; bearer opaco de 45 minutos, hash persistido y revocación en logout ([AUTH-01](02-backend.spec.md), [ADR-0008](../adr/0008-identidad-local-demo.md)). Contraseña inicial común y cambio obligatorio al primer acceso. Pendientes: política antiintentos, fuente/actualización de sociedad y restablecimiento posterior. Producción requiere decisión separada. |
 | DEC-02 | Quién puede crear solicitudes para otro empleado y quién puede rechazar | Restringir a solicitante propio; comprador/legal solo sus aprobaciones/rechazos autorizados, o definir delegación. Recomendar mínimo privilegio hasta confirmación. |
 | DEC-03 | Semántica exacta de fraccionamiento | ¿Qué solicitudes anteriores deben incluirse en la suma según su estado? ¿Cómo se interpreta exactamente la frontera de los últimos 30 días naturales? La política no especifica estos detalles; no inventar. |
 | DEC-04 | Transición de estados ERP | ERP permite técnicamente cualquier estado/PATCH; política no define si una solicitud ha de pasar por `pendiente_aprobacion`, qué aprobación cambia estado ni reversión. Definir máquina de estados de producto. |

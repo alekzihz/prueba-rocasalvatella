@@ -54,5 +54,3 @@ Verificación prevista: pruebas unitarias de autenticación y autorización; int
 La herramienta concreta de linting, typing, cobertura y test de arquitectura se elegirá en DEC-09; no se instala en esta fase.
 
 La suite E2E ejercitará interfaz, REST y dependencias de prueba con un flujo permitido y otro denegado, confirmaciones y errores ambiguos. Véase [infraestructura](07-infrastructure.spec.md) para perfiles de validación y reglas de imports.
-
-En la base actual de `backend`, `/salud` y el ciclo de vida MCP están probados; `/mcp` devuelve `503` mientras no haya autenticación y no expone herramientas. Estas comprobaciones parciales no cumplen todavía BR-01/02 ni BR-12: la aceptación requiere identidad, autorización y paridad REST/MCP según los criterios de la tabla.

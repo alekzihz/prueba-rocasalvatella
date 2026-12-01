@@ -1,14 +1,28 @@
 # Registro de aclaraciones de especificación
 
-## 2026-12-01 — Responsable local y asistente Anthropic
+## 2026-12-01 — Ruta del asistente documental
 
-El responsable decide conservar las cuatro cuentas ERP y añadir `responsable@brezo.com` con ID local `E-05` y rol `responsable`. Esta cuenta administra la carga e indexación y puede consultar información contractual reservada; las operaciones que exigen empleado ERP requieren una vinculación válida.
+El responsable solicita conectar el asistente. Se implementa `POST /api/v1/asistente/preguntar` con actor autenticado, recuperación filtrada por rol, generador Anthropic y registro de la conversación. La integración con el proveedor real, la configuración de modelo y las condiciones de tratamiento de datos quedan pendientes de validar.
 
-Se selecciona Anthropic para respuestas y extracción. En la rama de desarrollo se prepara `POST /api/v1/asistente/preguntar` con actor autenticado, recuperación filtrada por rol y registro de la conversación. La integración con el proveedor real, la configuración de modelo y las condiciones de tratamiento de datos siguen pendientes de validar.
+## 2026-12-01 — Adaptador LLM de Anthropic
+
+El responsable selecciona Anthropic para el adaptador de respuestas y extracción estructurada. La aplicación conserva los puertos y la autorización previa; el modelo, región, coste, tratamiento de datos y habilitación de rutas siguen pendientes de configurar o validar.
+
+## 2026-12-01 — Quinta cuenta responsable
+
+El responsable decide conservar las cuatro cuentas ERP y añadir `responsable@brezo.com` con rol `responsable` y acceso a contratos reservados. Como el ERP suministrado contiene únicamente E-01 a E-04, se reserva `E-05` para esta cuenta administrativa local, sin validación ERP; las operaciones que exigen empleado ERP requieren una vinculación válida.
+
+## 2026-12-01 — Rol de la cuenta responsable
+
+El responsable establece que `responsable@brezo.com` tendrá el rol `responsable`. Se consulta si esa cuenta sustituye una de las cuatro existentes o se añade como quinta, y si podrá consultar información contractual reservada.
+
+## 2026-12-01 — Responsable de carga e indexación
+
+La cuenta `responsable@brezo.com` es la única autorizada para subir documentos y activar la indexación. Se consultó inicialmente si debía sustituir una de las cuatro cuentas; la decisión posterior establece una quinta cuenta local. El proveedor LLM permanece sin seleccionar y se prepara mediante un puerto.
 
 ## 2026-12-01 — Modelo inicial de documentos y acceso
 
-El responsable decide usar `fragmentos_rag` con referencia al documento, `modelo_embedding` y `version_pipeline`, sin `indices_rag` en el diseño inicial; separar los archivos en `backend/data/contratos/` y `backend/data/politicas/`; y reservar la subida a la cuenta designada del responsable de compras. Se acordaron inicialmente cuatro cuentas demo; una decisión posterior añade una quinta cuenta local. Todas usan una contraseña inicial común almacenada como hash y requieren cambiarla al primer acceso, sin reglas adicionales de longitud o complejidad. Véase [propuesta de modelos e ingesta](propuesta-modelos-ingesta.md) para las decisiones vigentes y los asuntos pendientes.
+El responsable decide usar `fragmentos_rag` con referencia al documento, `modelo_embedding` y `version_pipeline`, sin `indices_rag` en el diseño inicial; separar los archivos en `backend/data/contratos/` y `backend/data/politicas/`; y reservar la subida a la cuenta designada del responsable de compras. Se acordaron inicialmente cuatro cuentas demo, con contraseña inicial común almacenada como hash y cambio obligatorio al primer acceso, sin reglas adicionales de longitud o complejidad. La decisión posterior añade una quinta cuenta local; véase [propuesta de modelos e ingesta](propuesta-modelos-ingesta.md).
 
 ## 2026-11-30 — Ubicación de archivos de RAG
 
@@ -18,13 +32,13 @@ El responsable indicó inicialmente las rutas `backend/data/contratos/` y `backe
 
 Se adopta SQLAlchemy 2.x con psycopg 3 para PostgreSQL. El motor y las sesiones por operación pertenecen a los adaptadores; Domain permanece independiente. Alembic y migraciones versionadas continúan pendientes en DEC-09. El README del backend describe el stack actual y aclara que `create_all()` no sustituye las migraciones.
 
-**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [plan](plan.md) y README del backend (rama `backend`).
+**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [plan](plan.md) y [README del backend](../../backend/README.md).
 
 ## 2026-11-30 — Propuesta de identidad local para la demo
 
-Se documenta la conexión PostgreSQL por entorno, cuentas locales con hash vinculadas al ERP, creación repetible con validación por API, login y revocación, y criterios de seguridad. La solución no consulta ERP en cada login. Se incorpora [ADR-0009](../adr/0009-identidad-local-demo.md) como propuesta y se mantienen explícitas las decisiones técnicas pendientes en DEC-01/09/10.
+Se documenta la conexión PostgreSQL por entorno, cuentas locales con hash vinculadas al ERP, creación repetible con validación por API, login y revocación, y criterios de seguridad. La solución no consulta ERP en cada login. Se incorpora [ADR-0008](../adr/0008-identidad-local-demo.md) como propuesta y se mantienen explícitas las decisiones técnicas pendientes en DEC-01/09/10.
 
-**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [seguridad](06-security.spec.md), [aceptación](acceptance.md), [plan](plan.md), [tareas](tasks.md) y ADR-0009. La propuesta no aprueba implementación, instalación ni uso en producción.
+**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [seguridad](06-security.spec.md), [aceptación](acceptance.md), [plan](plan.md), [tareas](tasks.md) y ADR-0008. La propuesta no aprueba implementación, instalación ni uso en producción.
 
 ## 2026-11-29 — Política de compras y criterios de aceptación
 
@@ -68,7 +82,3 @@ Se documenta la biblioteca `rag/` integrada en el proceso del backend, la persis
 ## Ubicación de RAG dentro de backend
 
 Por decisión posterior del responsable, la copia que se adaptará en la rama `backend` se ubica en `backend/rag/`; la rama `rag` mantiene el original en `rag/`. Se conserva el historial previo y se registra el cambio en [ADR-0007](../adr/0007-ubicacion-rag.md). Queda pendiente adaptar imports y configuración en el código de la rama `backend`.
-
-## 2026-11-30 — Monorepo con backend, MCP y RAG
-
-La rama `backend` vuelve a derivar de `main`; MCP se ubica en `backend/brezo_mcp/` y RAG se organiza en `backend/rag/` con funciones en el paquete anidado `rag/`. Se elimina la rama MCP separada. Las ramas independientes `rag`, `frontend` y `erp` se conservan; su integración futura no está decidida. Se registra [ADR-0008](../adr/0008-monorepo-mcp-rag.md), el estado parcial de la base publicada y la necesidad de revisar los scripts de sincronización.

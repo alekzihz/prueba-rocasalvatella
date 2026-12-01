@@ -1,16 +1,16 @@
 # V4 — Propuesta de flujo y sincronización
 
-**Estado:** flujo vigente y antecedentes históricos. Origen de especificaciones: `chore/ai-specs`. La rama `backend` comparte historial con `main`; `rag`, `frontend` y `erp` siguen siendo ramas independientes, con integración pendiente de decisión. No hay rama `mcp` activa: su código está en `backend/brezo_mcp/`.
+**Vigencia:** el resto de este documento conserva una propuesta histórica y no describe el flujo actual. La rama `chore/ai-specs` y la rama MCP independiente fueron retiradas; las especificaciones se integran mediante ramas de documentación y PR hacia `main`, y MCP se desarrolla en `backend/brezo_mcp/`. `backend` comparte historial con `main`; `rag`, `erp` y `frontend` conservan sus ramas independientes. Antes de recuperar archivos, revisar origen, destinos y cambios locales; no ejecutar scripts antiguos sin revisarlos. Las listas, comandos, aprobaciones pendientes y ramas mencionados a continuación son históricos, no instrucciones vigentes.
 
-**Importante:** los scripts existentes preceden a esta reorganización. `main-sinronizacion.sh` recupera todas las adiciones y modificaciones salvo el README raíz, sin limitarse a documentación; los scripts de módulo no sincronizan las especificaciones y algunos apuntan a ramas huérfanas o eliminadas. No considerarlos adecuados para la nueva estructura hasta revisarlos y probarlos. Al ejecutar un script, comprobar previamente que el árbol está limpio y revisar qué rutas sustituiría: un árbol limpio no protege cambios ya confirmados. La corrección de scripts queda pendiente y no se realiza en esta actualización documental.
+**Estado:** propuesta para revisión previa a implementar scripts. Origen lógico: rama local `chore/ai-specs`; no se hace fetch ni cambio de rama automático. Se requiere que la rama fuente contenga las versiones aprobadas y, para compartirlas, que el responsable las publique mediante su flujo habitual.
 
 **Actualización posterior:** por indicación del responsable, los scripts cambian a la rama de destino después de comprobar que no hay cambios locales. El script de `main` aplica el diff completo de adiciones y modificaciones, excluyendo el README raíz; por tanto puede recuperar código si este cambia en `chore/ai-specs`. Los scripts de módulo limitan sus rutas a `AGENTS.md` global y local y a su propio script; no hay herramientas adicionales autorizadas actualmente. Se autoriza expresamente `erp-mock/AGENTS.md`. Las secciones siguientes describen la propuesta anterior y quedan como historial, no como comportamiento de estos scripts.
 
 ## Flujo
 
-`chore/ai-specs` mantiene SDD, ADR, instrucciones de agentes y herramientas autorizadas. `backend` deriva de `main` e incluye `backend/app/`, `backend/brezo_mcp/` y la adaptación de `backend/rag/`. La rama `rag` es una referencia independiente con su propio `run.py` y `config.py`; `erp` y `frontend` también son actualmente independientes. Para backend: consultar las especificaciones, crear una rama temporal desde `backend`, implementar, probar y abrir PR a `backend`; después de validar compatibilidad, PR a `main`.
+`chore/ai-specs` mantiene SDD, ADR, instrucciones de agentes y herramientas autorizadas. Las ramas `erp`, `backend`, `frontend` y `mcp` integran su componente; `backend` abarca además la adaptación de `backend/rag/`. La rama `rag` conserva el código original en `rag/` como referencia y no se modifica para esa adaptación; `main` integra el conjunto estable. Desde la rama de componente: sincronizar, consultar instrucciones, crear rama temporal, implementar requisitos aprobados, probar y abrir PR al componente; después de validar compatibilidad, PR a `main`. Ninguna de esas acciones Git se automatiza por esta propuesta.
 
-## Propuesta histórica de scripts
+## Scripts propuestos
 
 ```text
 scripts/
