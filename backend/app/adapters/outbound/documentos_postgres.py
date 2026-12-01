@@ -43,3 +43,8 @@ class DocumentosPostgres:
                 ORDER BY creado_at DESC, id DESC
             """)).mappings().all()
             return [_documento(fila) for fila in filas]
+
+    def eliminar(self, documento_id: int) -> bool:
+        with self._sesiones.begin() as sesion:
+            resultado = sesion.execute(text("DELETE FROM documentos WHERE id = :id"), {"id": documento_id})
+            return bool(resultado.rowcount)

@@ -10,7 +10,7 @@ class LimiteCarga:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] != "/api/v1/documentos":
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] != "/api/v1/documentos/upload":
             await self.app(scope, receive, send)
             return
         limite = MAX_BYTES + 64 * 1024  # cabeceras y campos del formulario multipart

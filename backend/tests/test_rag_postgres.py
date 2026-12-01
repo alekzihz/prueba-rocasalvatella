@@ -100,7 +100,7 @@ class TestPostgresRAG(unittest.TestCase):
                         def vectorizar_consulta(self, consulta):
                             return vector
 
-                    rag = ServicioRAG(Permiso(), Procesador(), AlmacenLocalRAG(Path(directorio)), repo, dimension=384)
+                    rag = ServicioRAG(Permiso(), Procesador(), repo, dimension=384)
                     envios = []
                     def transporte_anthropic(solicitud, timeout):
                         payload = json.loads(solicitud.data)
@@ -130,7 +130,7 @@ class TestPostgresRAG(unittest.TestCase):
                     pdf.write(archivo)
                     with TestClient(aplicacion) as cliente:
                         headers = {"Authorization": f"Bearer {nueva_sesion}"}
-                        subida = cliente.post("/api/v1/documentos", headers=headers, data={"tipo": "contrato"},
+                        subida = cliente.post("/api/v1/documentos/upload", headers=headers, data={"tipo": "contrato"},
                                               files={"archivo": ("a.pdf", archivo.getvalue(), "application/pdf")})
                         self.assertEqual(subida.status_code, 201)
                         doc_id = subida.json()["id"]

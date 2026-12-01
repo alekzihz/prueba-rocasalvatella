@@ -13,5 +13,7 @@ from app.security.database import SessionLocal
 
 def crear_servicio_documentos() -> ServicioDocumentos:
     base = Path(os.environ.get("RAG_DATA_DIR", Path(__file__).resolve().parents[1] / "data"))
-    return ServicioDocumentos(ResponsableCompras(), ValidarPDF(), AlmacenLocalRAG(base),
+    almacenamiento = AlmacenLocalRAG(base)
+    almacenamiento.preparar()
+    return ServicioDocumentos(ResponsableCompras(), ValidarPDF(), almacenamiento,
                               DocumentosPostgres(SessionLocal))
