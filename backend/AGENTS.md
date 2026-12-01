@@ -1,8 +1,13 @@
 # Instrucciones del backend
 
-Aplican las instrucciones globales de [AGENTS.md](../AGENTS.md) y la especificación de [backend](../docs/sdd/02-backend.spec.md). El proyecto sigue en fase de especificación: no implementar ni instalar dependencias hasta la aprobación indicada allí.
+Aplican las instrucciones globales de [AGENTS.md](../AGENTS.md) y la especificación de [backend](../docs/sdd/02-backend.spec.md). El responsable ha autorizado la implementación incremental de identidad, documentos y RAG; las decisiones pendientes siguen requiriendo resolución antes de la funcionalidad que dependa de ellas.
 
-## Stack previsto
+## Skills de dependencias
+
+- Para cambios en FastAPI, consultar `.agents/skills/fastapi/SKILL.md` y las referencias relevantes. La skill procede del paquete instalado en `.venv`; si el enlace no funciona, comunicarlo y usar la documentación oficial disponible.
+- Para descubrir o comprobar skills suministradas por bibliotecas, consultar `.agents/skills/library-skills/SKILL.md`. No instalar dependencias ni modificar enlaces automáticamente sin autorización.
+
+## Stack y convenciones
 
 - Usar FastAPI como adaptador HTTP, con `APIRouter` por capacidad y registro mediante `app.include_router`.
 - Usar Pydantic para los esquemas de entrada y salida REST; mantenerlos separados de las entidades de dominio.
@@ -24,10 +29,9 @@ Las demás bibliotecas y herramientas permanecen pendientes de las decisiones y 
 
 ## Integración con RAG
 
-- La rama `backend` deriva de `main` y comprende el desarrollo de `backend/`, incluidos `backend/brezo_mcp/` y `backend/rag/`. La rama independiente `rag` conserva el prototipo original como referencia.
-- Consultar la [especificación RAG](../docs/sdd/04-rag.spec.md) y el [ADR-0008](../docs/adr/0008-monorepo-mcp-rag.md) antes de trabajar en la integración.
+- La rama `backend` comprende el desarrollo de `backend/`, incluida la adaptación de `backend/rag/`; la rama `rag` conserva el código original en `rag/` como referencia y no se modifica para esta integración.
+- Consultar la [especificación RAG](../docs/sdd/04-rag.spec.md) y el [ADR-0007](../docs/adr/0007-ubicacion-rag.md) antes de trabajar en la integración.
 - `backend/rag/` es una biblioteca reutilizable en el mismo proceso, sin API, servidor, contenedor ni reglas de negocio propias. No debe importar implementaciones concretas del backend ni duplicar sus funcionalidades.
 - Application coordina ingesta, indexación y recuperación mediante puertos; los adaptadores del backend conectan la biblioteca y PostgreSQL/pgvector. La autorización, el RBAC y la confidencialidad pertenecen al backend y se aplican antes de recuperar contenido.
 - Mantener inicialmente el modelo `paraphrase-multilingual-MiniLM-L12-v2`, salvo incompatibilidad justificada. No utilizar `.index/`, `.npy` ni JSON como almacenamiento vectorial en producción.
 - La distribución de dependencias y el modo de ejecución quedan pendientes de completar en la especificación.
-- El prototipo local se organiza en `backend/rag/` con `run.py`, `config.py`, `requirements.txt` y sus funciones en `backend/rag/rag/`. No confundirlo con la futura integración RAG productiva.
