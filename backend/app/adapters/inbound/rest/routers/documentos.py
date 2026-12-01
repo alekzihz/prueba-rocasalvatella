@@ -59,6 +59,18 @@ def subir_documento(actor: ActorHabilitado, servicio: ServicioDocumentosDep,
         raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
 
 
+@router.get("", response_model=list[DocumentoRespuesta])
+def listar_documentos(actor: ActorHabilitado, servicio: ServicioDocumentosDep) -> list[DocumentoRespuesta]:
+    """Lista el catálogo documental visible para la cuenta responsable."""
+    try:
+        documentos = servicio.listar(_actor(actor))
+        return [DocumentoRespuesta(id=d.id, nombre=d.nombre, tipo=d.tipo) for d in documentos]
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail="No autorizado") from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Almacenamiento documental no disponible") from exc
+
+
 @router.post("/{documento_id}/indexar")
 def indexar_documento(documento_id: int, actor: ActorHabilitado, servicio: ServicioDocumentosDep,
                        rag: ServicioRAGDep) -> dict[str, int | str]:

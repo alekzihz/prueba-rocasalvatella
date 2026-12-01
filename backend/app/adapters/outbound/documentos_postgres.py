@@ -34,3 +34,12 @@ class DocumentosPostgres:
                 SELECT id, tipo, nombre, sha256, ruta FROM documentos WHERE id = :id
             """), {"id": documento_id}).mappings().one_or_none()
             return _documento(fila) if fila is not None else None
+
+    def listar(self) -> list[DocumentoAlmacenado]:
+        with self._sesiones() as sesion:
+            filas = sesion.execute(text("""
+                SELECT id, tipo, nombre, sha256, ruta
+                FROM documentos
+                ORDER BY creado_at DESC, id DESC
+            """)).mappings().all()
+            return [_documento(fila) for fila in filas]
