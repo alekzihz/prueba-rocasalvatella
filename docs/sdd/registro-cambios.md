@@ -40,6 +40,10 @@ Se documenta la conexión PostgreSQL por entorno, cuentas locales con hash vincu
 
 **Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [seguridad](06-security.spec.md), [aceptación](acceptance.md), [plan](plan.md), [tareas](tasks.md) y ADR-0008. La propuesta no aprueba implementación, instalación ni uso en producción.
 
+### Aclaración de rutas y alcance de ingesta
+
+Se distingue el origen inmutable del kit (`contratos/` y `politica/`) del almacenamiento runtime del backend (`backend/data/contratos/` y `backend/data/politicas/`). La subida e indexación autenticadas admiten ambos tipos de documento; el directorio `politica/` y el índice local del prototipo no constituyen el flujo productivo.
+
 ## 2026-11-29 — Política de compras y criterios de aceptación
 
 **Motivo:** distinguir los requisitos de la política v3 de las propuestas de comportamiento y pruebas de la aplicación. Fuente: `politica/Politica_de_compras_Brezo_Logistica_v3.pdf`, secciones 1–6; los ejemplos contractuales proceden de los PDFs C-01 a C-06.
@@ -73,7 +77,7 @@ Se documentaron el flujo de ramas y una propuesta de sincronización selectiva, 
 
 ## 2026-11-29 — V4.1: scripts de sincronización
 
-Por indicación del responsable se permite sincronizar `erp-mock/AGENTS.md` y se simplifican los scripts: cambian a la rama destino con el árbol limpio y recuperan adiciones y modificaciones desde `chore/ai-specs`. El de `main` excluye el README raíz; los de módulo limitan las rutas a instrucciones globales y locales y su propio script. La propuesta anterior se conserva como historial en [sincronización](08-sincronizacion.spec.md). Los scripts no se han ejecutado sobre ramas reales.
+Por indicación del responsable se permite sincronizar `erp-mock/AGENTS.md` y se simplifican los scripts: cambian a la rama destino con el árbol limpio y recuperan adiciones y modificaciones desde `docs/pr-sdd-arquitectura`. El de `main` excluye el README raíz; los de módulo limitan las rutas a instrucciones globales y locales y su propio script. La propuesta anterior se conserva como historial en [sincronización](08-sincronizacion.spec.md). Los scripts no se han ejecutado sobre ramas reales.
 
 ## Refinamiento RAG y backend
 
