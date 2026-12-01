@@ -3,10 +3,11 @@
 Frontend de Brezo Workspace para contratos, políticas, compras y Brezo
 Intelligence.
 
-La aplicación combina autenticación real contra el backend FastAPI con una
-interfaz de negocio todavía guiada por fixtures locales. El backend actual
-expone salud y sesión; los routers de contratos, proveedores, solicitudes y
-asistente aún están pendientes de implementación.
+La aplicación combina autenticación y carga documental real contra el backend
+FastAPI con una interfaz de negocio todavía guiada por fixtures locales. El
+backend actual expone salud, sesión y documentos; el frontend está preparado
+para el catálogo completo `/api/v1/documentos/all` y los routers de contratos,
+proveedores y solicitudes aún están pendientes de implementación.
 
 ## Estado actual
 
@@ -15,9 +16,12 @@ Incluido:
 - shell común con sidebar, topbar, breadcrumbs y modo demo;
 - login real contra `/api/v1/auth/login`, `/api/v1/auth/me` y
   `/api/v1/auth/logout`;
+- cambio de contraseña de primer acceso;
 - dashboard operativo;
 - listado y detalle de contratos;
-- selección local de PDF y vista previa de extracción demo;
+- carga de PDF al catálogo documental para el rol `responsable`;
+- selección de contrato o política de compras al cargar;
+- catálogo de todos los documentos con nombre navegable y ficha documental;
 - visor demo de política de compras;
 - asistente documental y agente de solicitudes en modo demo;
 - listado demo de solicitudes de compra;
@@ -26,9 +30,11 @@ Incluido:
 
 No conectado todavía:
 
+- extracción estructurada y evidencias del contrato: el backend todavía no
+  expone ese resultado por REST;
+- lectura/descarga del contenido PDF: el backend actual solo devuelve metadatos
+  del documento;
 - endpoints de negocio para contratos, proveedores y solicitudes;
-- carga real de contratos: el router backend existe como placeholder, sin
-  operación `POST /api/v1/contratos/upload` implementada;
 - integración ERP/RAG/MCP;
 - creación, aprobación o rechazo real de solicitudes;
 - amCharts 5 y Three.js.
@@ -73,8 +79,9 @@ comodines ni versiones abiertas. Si se modifica `package.json`, mantener
 | --- | --- |
 | `/login` | Acceso corporativo conectado al backend |
 | `/` | Control operativo |
-| `/contratos` | Gestión de contratos |
-| `/contratos/nuevo` | Subida y vista previa de contrato |
+| `/contratos` | Gestión y catálogo documental |
+| `/contratos/nuevo` | Carga documental de contrato o política |
+| `/documentos/:documentId` | Ficha documental |
 | `/contratos/:contractId` | Detalle de contrato |
 | `/politica-compras` | Política de compras |
 | `/intelligence/consultar` | Asistente documental |
@@ -93,7 +100,7 @@ src/
   demo/                # fixtures y resultados de demostración
   lib/                 # validación y utilidades
   pages/               # pantallas navegables
-  services/            # adaptador de autenticación y contratos API futuros
+  services/            # adaptadores de auth, documentos y carga documental
   stores/              # sesión real y estado global limitado con Zustand
   types/               # tipos de dominio y respuestas
 ```
@@ -102,6 +109,7 @@ El flujo de datos actual es:
 
 ```text
 Login → API de autenticación → token bearer en memoria → actor autenticado
+Carga PDF → API documental → documento almacenado → extracción pendiente
 Página de negocio → feature visual → fixtures locales
 ```
 
@@ -160,11 +168,11 @@ de especificaciones frontend.
 
 ## Integración backend pendiente
 
-La autenticación ya está conectada al backend disponible en la rama `backend`.
-El resto de la integración se realizará cuando existan contratos REST
-implementados para:
+La autenticación y la carga documental disponible ya están conectadas al
+backend de la rama `backend`. El catálogo `/documentos/all` queda como contrato
+de integración para la siguiente actualización del backend. El resto se
+realizará cuando existan contratos REST implementados para:
 
-- sesión y usuario autenticado;
 - contratos, extracción y evidencias;
 - política y consultas RAG;
 - proveedores;
@@ -179,5 +187,5 @@ no presenta los fixtures como datos autorizados del servidor.
 ## Seguimiento
 
 El backlog operativo está en [`TASKS.md`](./TASKS.md). La siguiente fase es
-completar componentes base, estados de contrato, filtros y pruebas de la
-interfaz antes de conectar los routers de negocio de la rama `backend`.
+conectar los endpoints de negocio que todavía faltan y completar las pruebas
+de la interfaz.

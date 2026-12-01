@@ -11,6 +11,7 @@ export interface DemoUser {
 
 export interface DemoContract {
   id: string
+  documentName: string
   provider: string
   cif: string
   object: string
@@ -53,6 +54,7 @@ export const demoUsers: Record<DemoRole, DemoUser> = {
 export const demoContracts: DemoContract[] = [
   {
     id: 'CTR-2026-041',
+    documentName: 'Contrato_Marco_TIN_2026.pdf',
     provider: 'Transportes Ibéricos Norte S.L.',
     cif: 'B-84920145',
     object: 'Servicios logísticos',
@@ -63,6 +65,7 @@ export const demoContracts: DemoContract[] = [
   },
   {
     id: 'CTR-2026-039',
+    documentName: 'Contrato_SGA_Iberia_2026.pdf',
     provider: 'Sistemas SGA Iberia S.A.',
     cif: 'A-28410932',
     object: 'Licencias de trazabilidad',
@@ -73,6 +76,7 @@ export const demoContracts: DemoContract[] = [
   },
   {
     id: 'CTR-2026-034',
+    documentName: 'Contrato_Operador_Portuario_2026.pdf',
     provider: 'Operador Portuario Algeciras',
     cif: 'B-11938201',
     object: 'Operación portuaria',
@@ -83,6 +87,7 @@ export const demoContracts: DemoContract[] = [
   },
   {
     id: 'CTR-2025-118',
+    documentName: 'Contrato_Frio_Industrial_2025.pdf',
     provider: 'Frío Industrial Aragón S.L.',
     cif: 'B-50392814',
     object: 'Mantenimiento de instalaciones',

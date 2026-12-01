@@ -348,6 +348,17 @@ button:disabled {
   color: var(--error);
 }
 
+.feedback-success {
+  border-color: rgba(134, 181, 154, 0.5);
+  color: var(--success);
+}
+
+.feedback-authorization,
+.feedback-backend {
+  border-color: rgba(212, 180, 119, 0.5);
+  color: var(--warning);
+}
+
 .persistence-confirmation {
   border-color: rgba(134, 181, 154, 0.5);
   color: var(--success);
@@ -666,6 +677,46 @@ button:disabled {
   min-height: 258px;
 }
 
+.upload-type-selector {
+  border: 0;
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.upload-type-selector legend {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-bottom: 8px;
+  padding: 0;
+  width: 100%;
+}
+
+.upload-type-option {
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 13px;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.upload-type-option input {
+  accent-color: var(--primary);
+  margin: 0;
+}
+
+.upload-type-option-active {
+  border-color: var(--primary);
+  color: var(--text-primary);
+}
+
 .upload-page .file-status-card,
 .upload-page .feedback,
 .upload-page .extraction-card {
@@ -701,6 +752,29 @@ button:disabled {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
+}
+
+.document-name-link {
+  color: var(--text-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.document-name-link:hover,
+.document-name-link:focus-visible {
+  color: var(--primary-hover);
+  text-decoration: underline;
+}
+
+.empty-state {
+  color: var(--text-secondary);
+  padding: 18px 0 4px;
+}
+
+.upload-result-card h2 {
+  font-family: Manrope, sans-serif;
+  font-size: 18px;
+  margin: 0 0 16px;
 }
 
 .button-small {

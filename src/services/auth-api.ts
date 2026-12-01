@@ -1,5 +1,6 @@
 import {
   AUTH_LOGIN_ENDPOINT,
+  AUTH_CHANGE_PASSWORD_ENDPOINT,
   AUTH_LOGOUT_ENDPOINT,
   AUTH_ME_ENDPOINT,
   getApiUrl,
@@ -55,7 +56,21 @@ export async function getCurrentUser(accessToken: string): Promise<AuthUser> {
     employeeId: response.empleado_id,
     email: response.email,
     role: response.rol,
+    firstAccess: typeof response.primer_acceso === 'boolean' ? response.primer_acceso : false,
   }
+}
+
+export async function changePassword(
+  accessToken: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await requestJson(AUTH_CHANGE_PASSWORD_ENDPOINT, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: JSON.stringify({ password_actual: currentPassword, password_nueva: newPassword }),
+    allowEmptyResponse: true,
+  })
 }
 
 export async function logout(accessToken: string): Promise<void> {
@@ -79,11 +94,35 @@ export function getAuthErrorMessage(error: unknown): string {
     return 'El correo o la contraseña no son correctos.'
   }
 
+  if (error.status === 403) {
+    return 'La sesión no está habilitada para operar todavía.'
+  }
+
   if (error.kind === 'invalid-response') {
     return error.message
   }
 
   return 'El backend no pudo completar el inicio de sesión.'
+}
+
+export function getPasswordChangeErrorMessage(error: unknown): string {
+  if (!(error instanceof AuthApiError)) {
+    return 'No se pudo cambiar la contraseña. Inténtalo de nuevo.'
+  }
+
+  if (error.kind === 'network') {
+    return 'No se pudo conectar con el backend. Comprueba que la API esté en ejecución.'
+  }
+
+  if (error.status === 401) {
+    return 'La contraseña actual no es correcta o la sesión ha caducado.'
+  }
+
+  if (error.status === 422) {
+    return 'La nueva contraseña no es válida.'
+  }
+
+  return 'El backend no pudo cambiar la contraseña.'
 }
 
 interface RequestOptions {
