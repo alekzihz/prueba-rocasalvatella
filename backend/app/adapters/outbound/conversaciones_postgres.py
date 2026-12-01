@@ -1,11 +1,11 @@
-"""Persistencia de intercambios del asistente, sin exponer consulta pública."""
+"""Persistencia de intercambios del asistente, siempre filtrados por actor."""
 
 from dataclasses import asdict
 import json
 
 from sqlalchemy import text
 
-from app.application.asistente import Evidencia
+from app.application.asistente import ConversacionAsistente, Evidencia
 
 
 class ConversacionesPostgres:
@@ -23,3 +23,30 @@ class ConversacionesPostgres:
             """), {"empleado_id": empleado_id, "email": email, "pregunta": pregunta,
                    "respuesta": respuesta, "citas": json.dumps([asdict(cita) for cita in citas])})
             return int(resultado.scalar_one())
+
+    def listar(self, empleado_id: str, limite: int = 20) -> list[ConversacionAsistente]:
+        if not empleado_id or not 1 <= limite <= 50:
+            raise ValueError("Actor o límite de historial no válido")
+        with self._sesiones() as sesion:
+            filas = sesion.execute(text("""
+                SELECT id, pregunta, respuesta, citas, creado_en
+                FROM conversaciones
+                WHERE empleado_id = :empleado_id
+                ORDER BY creado_en DESC, id DESC
+                LIMIT :limite
+            """), {"empleado_id": empleado_id, "limite": limite}).mappings().all()
+            return [_conversacion(fila) for fila in filas]
+
+
+def _conversacion(fila) -> ConversacionAsistente:
+    citas = fila["citas"] or []
+    fuentes = [Evidencia(int(cita["documento_id"]), int(cita["pagina"]),
+                         str(cita["fragmento"]), str(cita["sha256"]))
+               for cita in citas]
+    return ConversacionAsistente(
+        conversacion_id=int(fila["id"]),
+        pregunta=str(fila["pregunta"]),
+        respuesta=str(fila["respuesta"]),
+        fuentes=fuentes,
+        creado_en=fila["creado_en"],
+    )

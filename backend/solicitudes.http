@@ -1,0 +1,68 @@
+@baseUrl = http://127.0.0.1:8003/api/v1
+@email = responsable@brezo.com
+@password = 123
+@sociedadId = S-001
+@proveedorId = P-1001
+@centroCoste = CC-100
+
+### Iniciar sesión
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Listar solicitudes visibles para el actor autenticado
+GET {{baseUrl}}/solicitudes
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Crear una solicitud
+# La clave debe ser única por operación y se reutiliza para reintentar la misma petición.
+# @name crearSolicitud
+POST {{baseUrl}}/solicitudes
+Authorization: Bearer {{login.response.body.$.access_token}}
+Idempotency-Key: solicitud-demo-20261201-001
+Content-Type: application/json
+
+{
+  "sociedad_id": "{{sociedadId}}",
+  "proveedor_id": "{{proveedorId}}",
+  "descripcion": "Material de oficina para el almacén central",
+  "importe_sin_iva": 1200.00,
+  "centro_coste": "{{centroCoste}}",
+  "tipo": "puntual"
+}
+
+### Repetir la misma creación: debe devolver el mismo resultado por idempotencia
+POST {{baseUrl}}/solicitudes
+Authorization: Bearer {{login.response.body.$.access_token}}
+Idempotency-Key: solicitud-demo-20261201-001
+Content-Type: application/json
+
+{
+  "sociedad_id": "{{sociedadId}}",
+  "proveedor_id": "{{proveedorId}}",
+  "descripcion": "Material de oficina para el almacén central",
+  "importe_sin_iva": 1200.00,
+  "centro_coste": "{{centroCoste}}",
+  "tipo": "puntual"
+}
+
+### Consultar una solicitud concreta
+GET {{baseUrl}}/solicitudes/{{crearSolicitud.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Decidir una solicitud como comprador o legal
+# Sustituir el token por una sesión del rol correspondiente y usar una clave nueva.
+PATCH {{baseUrl}}/solicitudes/{{crearSolicitud.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.access_token}}
+Idempotency-Key: decision-demo-20261201-001
+Content-Type: application/json
+
+{
+  "decision": "aprobar",
+  "comentario": "Revisada según la política de compras"
+}

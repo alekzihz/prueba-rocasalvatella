@@ -4,6 +4,7 @@ import os
 
 from app.adapters.outbound.anthropic_llm import ClienteAnthropic, ExtraccionAnthropic, RespuestasAnthropic
 from app.adapters.outbound.conversaciones_postgres import ConversacionesPostgres
+from app.adapters.outbound.uso_llm_postgres import UsoLLMPostgres
 from app.application.asistente import ServicioAsistente
 from app.composicion_rag import crear_servicio_rag
 from app.security.database import SessionLocal
@@ -43,4 +44,4 @@ class _SinPermisoIngesta:
 
 def crear_servicio_asistente() -> ServicioAsistente:
     return ServicioAsistente(crear_servicio_rag(_SinPermisoIngesta()), _GeneradorDiferido(),
-                             ConversacionesPostgres(SessionLocal))
+                             ConversacionesPostgres(SessionLocal), UsoLLMPostgres(SessionLocal))

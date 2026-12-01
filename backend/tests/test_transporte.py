@@ -10,7 +10,7 @@ from brezo_mcp.servidor import crear_servidor
 
 class TestTransporte(unittest.TestCase):
     def test_salud_y_mcp_cerrado(self) -> None:
-        with TestClient(crear_aplicacion()) as cliente:
+        with TestClient(crear_aplicacion(auditar=False)) as cliente:
             respuesta = cliente.get("/salud")
             self.assertEqual(respuesta.status_code, 200)
             self.assertEqual(respuesta.json(), {"estado": "ok"})
@@ -21,7 +21,7 @@ class TestTransporte(unittest.TestCase):
 
     def test_cada_instancia_inicia_y_cierra(self) -> None:
         for _ in range(2):
-            with TestClient(crear_aplicacion()) as cliente:
+            with TestClient(crear_aplicacion(auditar=False)) as cliente:
                 self.assertEqual(cliente.get("/salud").status_code, 200)
 
     def test_transporte_mcp_aislado_responde_al_protocolo(self) -> None:

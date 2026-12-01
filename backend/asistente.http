@@ -1,0 +1,69 @@
+@baseUrl = http://127.0.0.1:8003/api/v1
+@email = responsable@brezo.com
+@password = 123
+# Debe ser un documento que ya exista y esté indexado.
+@documentoIdManual = 29
+@pregunta = ¿Qué penalizaciones contempla el contrato?
+
+### Iniciar sesión
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Comprobar la sesión y el rol
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Listar documentos para localizar uno que se pueda indexar
+GET {{baseUrl}}/documentos/all
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Historial del asistente del usuario autenticado
+# El servidor filtra por el empleado de la sesión; no se envía ningún usuario en la URL.
+GET {{baseUrl}}/asistente/historial?limite=20
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Indexar el documento elegido
+# Ejecuta esta petición solo si el documento todavía aparece como pendiente.
+POST {{baseUrl}}/documentos/{{documentoIdManual}}/indexar
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Preguntar sin evidencia suficiente
+# Debe devolver 200 con una respuesta de abstención si no hay fragmentos visibles.
+# No necesita ANTHROPIC_API_KEY porque el proveedor no se llama sin evidencia.
+# @name preguntarSinEvidencia
+POST {{baseUrl}}/asistente/preguntar
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "pregunta": "¿Qué información no aparece en los documentos autorizados?"
+}
+
+### Preguntar usando la evidencia indexada
+# Debe devolver 200 con `conversacion_id`, `respuesta` y `citas`.
+# Si hay evidencia y falta la configuración de Anthropic, devolverá 503:
+# "El proveedor del asistente no está configurado".
+# Si Anthropic está configurado pero falla, devolverá 502.
+# @name preguntarAsistente
+POST {{baseUrl}}/asistente/preguntar
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "pregunta": "{{pregunta}}"
+}
+
+### Pregunta inválida: debe devolver 422
+POST {{baseUrl}}/asistente/preguntar
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: application/json
+
+{
+  "pregunta": ""
+}

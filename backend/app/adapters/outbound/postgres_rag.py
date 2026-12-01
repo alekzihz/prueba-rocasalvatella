@@ -3,7 +3,7 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.application.rag import Actor, Fragmento, RepositorioRAG, Resultado, validar_vector
+from app.application.rag import Actor, Fragmento, RepositorioRAG, Resultado, proyectar_texto_contrato, validar_vector
 
 
 def _vector_sql(vector: tuple[float, ...], dimension: int) -> str:
@@ -25,8 +25,8 @@ class PostgresRAG(RepositorioRAG):
                 ruta: str, fragmentos: list[Fragmento]) -> int:
         with self._sesiones.begin() as sesion:
             sesion.execute(text("""
-                INSERT INTO documentos (tipo, nombre, sha256, ruta, empleado_id, estado)
-                VALUES (:tipo, :nombre, :huella, :ruta, :empleado_id, 'indexado')
+                INSERT INTO documentos (tipo, nombre, sha256, ruta, empleado_id, estado, clasificacion)
+                VALUES (:tipo, :nombre, :huella, :ruta, :empleado_id, 'indexado', 'publico')
                 ON CONFLICT (sha256) DO NOTHING
             """), {"tipo": tipo, "nombre": nombre, "huella": huella,
                    "ruta": ruta, "empleado_id": actor.empleado_id})
@@ -47,6 +47,8 @@ class PostgresRAG(RepositorioRAG):
                        "modelo": self._modelo, "version": self._version})
             sesion.execute(text("UPDATE documentos SET estado = 'indexado' WHERE id = :id"),
                            {"id": doc["id"]})
+            sesion.execute(text("UPDATE documentos SET clasificacion = 'publico' WHERE id = :id"),
+                           {"id": doc["id"]})
             return int(doc["id"])
 
     def buscar(self, *, vector: tuple[float, ...], rol: str, limite: int) -> list[Resultado]:
@@ -56,17 +58,26 @@ class PostgresRAG(RepositorioRAG):
             raise ValueError("Límite no válido")
         with self._sesiones() as sesion:
             filas = sesion.execute(text("""
-                SELECT d.id, d.nombre, d.sha256, f.pagina, f.texto,
+                SELECT d.id, d.nombre, d.tipo, d.sha256, f.pagina, f.texto,
                        f.embedding <=> CAST(:vector AS vector) AS distancia
                 FROM fragmentos_rag f
                 JOIN documentos d ON d.id = f.documento_id
                 WHERE d.estado = 'indexado'
                   AND f.modelo_embedding = :modelo AND f.version_pipeline = :version
-                  AND ((d.tipo = 'politica' AND d.clasificacion = 'publico') OR :acceso_reservados)
+                  AND d.clasificacion = 'publico'
                 ORDER BY f.embedding <=> CAST(:vector AS vector)
-                LIMIT :limite
+                LIMIT :limite_busqueda
             """), {"vector": _vector_sql(vector, self._dimension), "modelo": self._modelo,
-                   "version": self._version, "acceso_reservados": rol in {"comprador", "legal", "responsable"},
-                   "limite": limite}).mappings().all()
-            return [Resultado(int(fila["id"]), fila["nombre"], fila["sha256"], int(fila["pagina"]),
-                              fila["texto"], float(fila["distancia"])) for fila in filas]
+                   "version": self._version, "limite_busqueda": min(limite * 4, 200)}).mappings().all()
+            resultados: list[Resultado] = []
+            for fila in filas:
+                texto = str(fila["texto"])
+                if str(fila["tipo"]) == "contrato":
+                    texto = proyectar_texto_contrato(texto, rol)
+                if texto.strip():
+                    resultados.append(Resultado(int(fila["id"]), fila["nombre"], fila["sha256"],
+                                                int(fila["pagina"]), texto, float(fila["distancia"]),
+                                                str(fila["tipo"])))
+                if len(resultados) >= limite:
+                    break
+            return resultados

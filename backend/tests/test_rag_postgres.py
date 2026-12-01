@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
+from starlette.requests import Request
 
 from app.adapters.outbound.postgres_rag import PostgresRAG
 from app.adapters.outbound.cuentas_demo import CuentasPostgres
@@ -69,17 +70,20 @@ class TestPostgresRAG(unittest.TestCase):
                     cuentas.crear_si_no_existe(CuentaDemo("E-06", local.email, "responsable"), "otra")
                 with sesiones() as sesion:
                     identidad = ServicioIdentidad(IdentidadPostgres(sesion), PasswordScrypt())
+                    def actor_de_prueba(credenciales):
+                        return actor_actual(Request({"type": "http", "state": {}}), credenciales, sesion)
+
                     token = identidad.login(local.email, "inicial")
                     credenciales = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
-                    actor_sesion = actor_actual(credenciales, sesion)
+                    actor_sesion = actor_de_prueba(credenciales)
                     with self.assertRaises(HTTPException):
                         actor_habilitado(actor_sesion)
                     identidad.cambiar_password("E-05", "inicial", "nueva")
                     with self.assertRaises(HTTPException):
-                        actor_actual(credenciales, sesion)
+                        actor_de_prueba(credenciales)
                     nueva_sesion = identidad.login(local.email, "nueva")
                     nuevas_credenciales = HTTPAuthorizationCredentials(scheme="Bearer", credentials=nueva_sesion)
-                    self.assertFalse(actor_habilitado(actor_actual(nuevas_credenciales, sesion))["primer_acceso"])
+                    self.assertFalse(actor_habilitado(actor_de_prueba(nuevas_credenciales))["primer_acceso"])
                 repo = PostgresRAG(sesiones, modelo="modelo-prueba", version_pipeline="v1", dimension=384)
                 actor = Actor("E-05", "responsable")
                 vector = tuple([1.0] + [0.0] * 383)
@@ -115,7 +119,7 @@ class TestPostgresRAG(unittest.TestCase):
                     generador = RespuestasAnthropic(ClienteAnthropic("clave-prueba", "modelo-prueba",
                                                                     transporte=transporte_anthropic))
                     asistente = ServicioAsistente(rag, generador, ConversacionesPostgres(sesiones))
-                    aplicacion = crear_aplicacion()
+                    aplicacion = crear_aplicacion(auditar=False)
                     def sesion_prueba():
                         with sesiones() as sesion:
                             yield sesion

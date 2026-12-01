@@ -3,13 +3,14 @@
 import unittest
 from unittest.mock import patch
 import os
+from datetime import datetime, timezone
 
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.adapters.inbound.rest.routers.asistente import obtener_asistente
 from app.adapters.outbound.anthropic_llm import ErrorAnthropic
-from app.application.asistente import ServicioAsistente
+from app.application.asistente import ConversacionAsistente, Evidencia, ServicioAsistente
 from app.application.rag import Resultado
 from app.composicion_asistente import _GeneradorDiferido
 from app.main import crear_aplicacion
@@ -43,12 +44,18 @@ class ConversacionesFalsas:
     def __init__(self):
         self.intercambios = []
         self.fallar = False
+        self.historial = []
+        self.llamadas_historial = []
 
     def guardar(self, empleado_id, email, pregunta, respuesta, citas):
         if self.fallar:
             raise SQLAlchemyError("detalle privado de prueba")
         self.intercambios.append((empleado_id, email, pregunta, respuesta, citas))
         return 12
+
+    def listar(self, empleado_id, limite=20):
+        self.llamadas_historial.append((empleado_id, limite))
+        return self.historial[:limite]
 
 
 class TestAsistenteHTTP(unittest.TestCase):
@@ -59,7 +66,7 @@ class TestAsistenteHTTP(unittest.TestCase):
         self.servicio = ServicioAsistente(self.recuperador, self.generador, self.conversaciones)
         self.actor = {"empleado_id": "E-01", "email": "uno@example.invalid", "rol": "solicitante",
                       "primer_acceso": False}
-        self.app = crear_aplicacion()
+        self.app = crear_aplicacion(auditar=False)
         self.app.dependency_overrides[obtener_asistente] = lambda: self.servicio
 
     def test_sin_sesion_o_primer_acceso_no_consulta(self):
@@ -90,6 +97,8 @@ class TestAsistenteHTTP(unittest.TestCase):
             r = cliente.post('/api/v1/asistente/preguntar', json={"pregunta": " ¿Qué indica? "})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()["conversacion_id"], 12)
+        self.assertEqual(r.json()["citas"], [{"documento_id": 3, "pagina": 2,
+                                              "fragmento": "Cláusula autorizada", "sha256": "a" * 64}])
         self.assertEqual(self.generador.llamadas[0][0], "¿Qué indica?")
         self.assertEqual(self.generador.llamadas[0][1][0].fragmento, "Cláusula autorizada")
         intercambio = self.conversaciones.intercambios[0]
@@ -105,6 +114,7 @@ class TestAsistenteHTTP(unittest.TestCase):
             self.assertEqual(r.status_code, 502)
             self.assertNotIn("privado", r.text)
             self.assertEqual(self.conversaciones.intercambios, [])
+
             self.generador.fallar = False
             self.conversaciones.fallar = True
             r = cliente.post('/api/v1/asistente/preguntar', json={"pregunta": "¿Qué dice?"})
@@ -112,6 +122,22 @@ class TestAsistenteHTTP(unittest.TestCase):
             self.assertNotIn("privado", r.text)
             self.assertEqual(self.conversaciones.intercambios, [])
 
+    def test_historial_se_filtra_con_el_actor_autenticado(self):
+        self.actor["rol"] = "comprador"
+        self.conversaciones.historial = [ConversacionAsistente(
+            conversacion_id=8,
+            pregunta="¿Qué indica?",
+            respuesta="La cláusula indica una revisión.",
+            fuentes=[Evidencia(3, 2, "Cláusula autorizada", "a" * 64)],
+            creado_en=datetime(2026, 12, 1, 17, 0, tzinfo=timezone.utc),
+        )]
+        self.app.dependency_overrides[actor_actual] = lambda: self.actor
+        with TestClient(self.app) as cliente:
+            respuesta = cliente.get('/api/v1/asistente/historial?limite=10')
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.json()[0]["conversacion_id"], 8)
+        self.assertEqual(respuesta.json()[0]["citas"][0]["documento_id"], 3)
+        self.assertEqual(self.conversaciones.llamadas_historial, [("E-01", 10)])
     def test_sin_configuracion_solo_necesita_modelo_si_hay_evidencia(self):
         servicio = ServicioAsistente(self.recuperador, _GeneradorDiferido(), self.conversaciones)
         self.app.dependency_overrides[obtener_asistente] = lambda: servicio

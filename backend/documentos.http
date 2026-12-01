@@ -1,0 +1,190 @@
+@baseUrl = http://127.0.0.1:8003/api/v1
+@email = responsable@brezo.com
+@password = 123
+# Si ejecutas una petición aislada o tu cliente no conserva respuestas,
+# sustituye este valor por el id numérico devuelto al cargar un contrato.
+@documentoIdManual = 29
+
+### Iniciar sesión como responsable
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Listar documentos
+GET {{baseUrl}}/documentos/all
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Cargar una política PDF
+# @name cargarPolitica
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-documento
+
+--brezo-documento
+Content-Disposition: form-data; name="tipo"
+
+politica
+--brezo-documento
+Content-Disposition: form-data; name="archivo"; filename="Politica_de_compras_Brezo_Logistica_v3.pdf"
+Content-Type: application/pdf
+
+< ../politica/Politica_de_compras_Brezo_Logistica_v3.pdf
+--brezo-documento--
+
+### Repetir el mismo contenido con otro nombre y tipo: debe responder 422
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-documento-duplicado
+
+--brezo-documento-duplicado
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-documento-duplicado
+Content-Disposition: form-data; name="archivo"; filename="pepe.pdf"
+Content-Type: application/pdf
+
+< ../politica/Politica_de_compras_Brezo_Logistica_v3.pdf
+--brezo-documento-duplicado--
+
+### Cargar contrato C-01
+# @name cargarContratoC01
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-contrato-c01
+
+--brezo-contrato-c01
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-contrato-c01
+Content-Disposition: form-data; name="archivo"; filename="C-01.pdf"
+Content-Type: application/pdf
+
+< ../contratos/C-01.pdf
+--brezo-contrato-c01--
+
+### Cargar contrato C-02
+# @name cargarContratoC02
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-contrato-c02
+
+--brezo-contrato-c02
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-contrato-c02
+Content-Disposition: form-data; name="archivo"; filename="C-02.pdf"
+Content-Type: application/pdf
+
+< ../contratos/C-02.pdf
+--brezo-contrato-c02--
+
+### Cargar contrato C-03
+# @name cargarContratoC03
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-contrato-c03
+
+--brezo-contrato-c03
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-contrato-c03
+Content-Disposition: form-data; name="archivo"; filename="C-03.pdf"
+Content-Type: application/pdf
+
+< ../contratos/C-03.pdf
+--brezo-contrato-c03--
+
+### Cargar contrato C-04
+# @name cargarContratoC04
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-contrato-c04
+
+--brezo-contrato-c04
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-contrato-c04
+Content-Disposition: form-data; name="archivo"; filename="C-04.pdf"
+Content-Type: application/pdf
+
+< ../contratos/C-04.pdf
+--brezo-contrato-c04--
+
+### Cargar contrato C-05
+# @name cargarContratoC05
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-contrato-c05
+
+--brezo-contrato-c05
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-contrato-c05
+Content-Type: application/pdf
+Content-Disposition: form-data; name="archivo"; filename="C-05.pdf"
+
+< ../contratos/C-05.pdf
+--brezo-contrato-c05--
+
+### Cargar contrato C-06
+# @name cargarContratoC06
+POST {{baseUrl}}/documentos/upload
+Authorization: Bearer {{login.response.body.$.access_token}}
+Content-Type: multipart/form-data; boundary=brezo-contrato-c06
+
+--brezo-contrato-c06
+Content-Disposition: form-data; name="tipo"
+
+contrato
+--brezo-contrato-c06
+Content-Disposition: form-data; name="archivo"; filename="C-06.pdf"
+Content-Type: application/pdf
+
+< ../contratos/C-06.pdf
+--brezo-contrato-c06--
+
+### Extraer los campos contractuales de C-01
+# Ejecuta primero `login` y después `cargarContratoC01`. La referencia
+# `cargarContratoC01.response...` solo existe después de ejecutar esa petición.
+POST {{baseUrl}}/documentos/{{cargarContratoC01.response.body.$.id}}/extraer
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Consultar la extracción guardada de C-01
+GET {{baseUrl}}/documentos/{{cargarContratoC01.response.body.$.id}}/extraccion
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Alternativa: extraer usando un ID escrito manualmente
+# Usa esta petición si el cliente HTTP no admite variables de respuesta.
+POST {{baseUrl}}/documentos/{{documentoIdManual}}/extraer
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Alternativa: consultar extracción usando un ID escrito manualmente
+GET {{baseUrl}}/documentos/{{documentoIdManual}}/extraccion
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Consultar el documento cargado
+GET {{baseUrl}}/documentos/{{cargarPolitica.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Descargar el PDF cargado
+GET {{baseUrl}}/documentos/{{cargarPolitica.response.body.$.id}}/archivo
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Eliminar el documento y su copia física
+DELETE {{baseUrl}}/documentos/{{cargarPolitica.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Verificar que el registro ya no existe: debe responder 404
+GET {{baseUrl}}/documentos/{{cargarPolitica.response.body.$.id}}
+Authorization: Bearer {{login.response.body.$.access_token}}
