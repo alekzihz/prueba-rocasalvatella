@@ -1,6 +1,6 @@
 # ADR-0005: Organización del monorepo y composición MCP
 
-**Nota histórica:** [ADR-0008](0008-monorepo-mcp-rag.md) actualiza la ubicación física de MCP y la estrategia de ramas; los demás principios de composición se conservan.
+**Nota posterior:** la ubicación MCP indicada en este ADR es histórica. El responsable decidió ubicar el adaptador en `backend/brezo_mcp/` y retirar la rama MCP independiente; se conserva su ejecución en el mismo proceso y el resto de principios de composición.
 
 **Estado:** propuesto · **Fecha:** 2026-11-29 · **Relaciona:** ADR-0001, lo precisa sin sustituir su decisión de monolito.
 
