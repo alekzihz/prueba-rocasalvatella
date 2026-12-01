@@ -17,13 +17,13 @@ Los criterios BR-04 a BR-08 se contrastan con la política v3, secciones 1–6. 
 
 ## Carga e ingesta documental RAG propuesta
 
-Los criterios detallan BR-03/07/09 y RAG-01 en [RAG](04-rag.spec.md); la autorización HTTP requiere además resolver DEC-01:
+Los criterios detallan BR-03/07/09 y RAG-01 en [RAG](04-rag.spec.md); la autenticación y autorización HTTP deben aplicarse al actor de servidor:
 
 - Un contrato PDF válido se almacena una sola vez por hash y su extracción estructurada conserva referencias de documento y página. Campos sin evidencia no se inventan y pueden quedar pendientes de revisión.
 - Un documento válido de `contratos/` o `politica/` puede incorporarse al corpus RAG; queda trazado por hash, origen, página, clasificación, pipeline y modelo de embeddings.
 - El pipeline genera fragmentos y embeddings y los persiste en PostgreSQL/pgvector; repetir la ingesta del mismo documento y versiones no duplica vectores. Reprocesar con una versión distinta produce un conjunto coherente, sin resultados parciales visibles.
 - Formato no permitido, fichero corrupto, límite excedido o ausencia de texto extraíble se informa como fallo; no deja contenido indexado parcialmente.
-- La subida exige autenticación y autorización del servidor. Cambiar rol o clasificación enviados por cliente no permite elevar permisos. Antes de la decisión de autenticación, estas reglas se comprueban en casos de uso con actor de prueba y fakes.
+- Una única subida exige sesión válida, cambio inicial de contraseña completado y autorización de la cuenta designada del responsable de compras. Cambiar tipo, rol o clasificación enviados por cliente no permite elevar permisos; las demás cuentas no pueden subir.
 - Solicitantes no reciben importes, tarifas ni penalizaciones en resultados, citas ni contexto RAG; documentos recuperados no alteran instrucciones ni reglas.
 
 ## Identidad local de demo propuesta (AUTH-01)
@@ -35,6 +35,7 @@ Los siguientes criterios desarrollan BR-01/02 y NFR-05 y están pendientes de ap
 - Identidad o rol manipulados en peticiones o argumentos de herramientas no conceden privilegios; REST y MCP aplican los mismos autorizadores al actor autenticado.
 - Con ERP no disponible, una cuenta local existente puede iniciar sesión si PostgreSQL está disponible; una operación dependiente de ERP informa de su indisponibilidad.
 - La creación de cuentas consulta la API ERP; empleado inexistente o ERP indisponible impiden crear la cuenta afectada. Repetir el comando no duplica cuentas ni restablece contraseñas existentes inadvertidamente.
+- Las cuatro cuentas de demo requieren cambiar la contraseña inicial antes de acceder a operaciones ordinarias; el cambio persiste, no exige reglas adicionales de longitud o complejidad y no se revierte al repetir la importación.
 - En DB solo se guardan hashes de contraseñas; contraseñas, hashes, tokens y credenciales de conexión no aparecen en respuestas ni logs. La conexión falla de forma controlada sin divulgar secretos.
 
 Verificación prevista: pruebas unitarias de autenticación y autorización; integración PostgreSQL y ERP falso; pruebas HTTP de sesión, revocación y seguridad; pruebas de paridad REST/MCP cuando se concrete DEC-10.
