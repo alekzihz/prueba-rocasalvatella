@@ -4,29 +4,29 @@ Este es un diseño lógico; no constituye una migración. Se adopta SQLAlchemy 2
 
 | Tabla/entidad | Campos principales | Finalidad e invariantes |
 |---|---|---|
-| `usuarios` | `empleado_id` (único), `email`, `password_hash`, `rol`, `activo` | Propuesta de cuenta local demo vinculada al empleado ERP; email único según normalización por definir. Roles previstos: solicitante, comprador y legal. La fuente y actualización de `sociedad_id` quedan pendientes; no sustituye el empleado ERP. |
+| `usuarios` | `empleado_id` (único), `email`, `password_hash`, `rol`, `activo`, `primer_acceso` | Propuesta de cuenta local demo vinculada al empleado ERP; email único según normalización por definir. Roles previstos: solicitante, comprador y legal. La fuente y actualización de `sociedad_id` quedan pendientes; no sustituye el empleado ERP. |
 | `sesiones` | `id`, `empleado_id`, `token_hash` (único), `creada_at`, `expira_at`, `revocada_at` | Sesión bearer opaca vinculada a `usuarios.empleado_id`; conservar hash, nunca el token en claro. Duración demo 45 minutos; logout establece revocación. |
-| `document` | `id`, `kind` (policy/contract), `original_name`, `sha256` (único por contenido), `storage_key`, `mime_type`, `page_count`, `uploaded_at`, `uploaded_by`, `ingested_at`, `status` | Archivo original, carga e ingesta; hash evita duplicación. Carga y procesamiento conservan estados separados o explícitamente distinguibles. |
-| `contract` | `id`, `document_id` (único), `external_code`, `supplier_id`, `supplier_cif`, `subject`, `start_date`, `end_date`, `amount`, `amount_period`, `annual_amount`, `auto_renewal`, `extraction_version`, `review_status`, `source_references` | Hechos extraídos con campos nulos cuando no haya evidencia y referencia a documento/página por campo; revisión humana para incertidumbre. `supplier_id` es referencia ERP, no copia. |
+| `documentos` | `id`, `tipo`, `nombre_original`, `sha256`, `ruta`, `tipo_mime`, `paginas`, `cargado_por`, `cargado_en`, estados de carga, extracción e indexación | Archivo original y su trazabilidad; hash evita duplicación y permite distinguir estados y errores. |
+| `contratos_extraidos` (propuesta) | `id`, `documento_id`, `proveedor`, `cif`, `objeto`, `importe_anual_sin_iva`, `fecha_inicio`, `fecha_fin`, `renovacion_automatica`, `penalizaciones`, `version_extraccion`, `estado_revision`, `referencias_fuente` | Hechos extraídos con campos nulos cuando no haya evidencia y referencia a documento/página por campo; revisión humana para incertidumbre. La vinculación con proveedor ERP queda por definir. |
 | `contract_finding` | `id`, `contract_id`, `kind`, `status`, `source_page`, `source_quote_locator`, `detected_at`, `reviewed_by`, `reviewed_at` | Hallazgos como revisión unilateral o renovación legal; detección no equivale a decisión legal. |
-| `document_chunk` | `id`, `document_id`, `page`, `ordinal`, `text`, `content_hash`, `metadata`, `visibility` | Unidad de recuperación; único `(document_id, page, ordinal, content_hash)`. |
-| `embedding` | `id`, `chunk_id`, `model_id`, `dimensions`, `vector`, `created_at` | Vector separado del chunk; único `(chunk_id, model_id)` para reindexación segura. |
+| `fragmentos_rag` | `id`, `documento_id`, `pagina`, `posicion`, `texto`, `clasificacion`, `embedding`, `modelo_embedding`, `version_pipeline` | Texto y vector juntos. Sin tabla `indices_rag` en el diseño inicial; sustituir de forma coherente al reindexar y no mezclar modelos incompatibles. |
 | `ingestion_run` | `id`, `document_id`, `pipeline_version`, `started_at`, `ended_at`, `status`, `error_summary` | Reproducibilidad y diagnóstico. |
 | `purchase_request_link` | `erp_request_id` (único), `idempotency_key` (única), `policy_evaluation`, `created_by`, `created_at` | Correlación y evaluación local, sin replicar la solicitud ERP completa. |
 | `functional_audit_event` | `id`, `occurred_at`, `actor_id`, `action`, `resource_type/id`, `outcome`, `reason`, `correlation_id`, `safe_metadata` | Evidencia de acciones de negocio, inmutable; no incluye secretos ni texto completo por defecto. |
-| `conversation_record` | `id`, `actor_id`, `email_snapshot`*, `question`, `answer`, `citations`, `created_at`, `retention_until`, `access_class` | Cumple el requisito de preguntas/respuestas/email; *minimizar/pseudonimizar según decisión pendiente y restringir acceso. |
+| `conversaciones` (propuesta) | `id`, `actor_id`, `email`, `pregunta`, `respuesta`, `citas`, `creado_en`, `retener_hasta`, `clasificacion_acceso` | Guarda pregunta, respuesta y correo del actor autenticado, con citas y acceso restringido; retención y minimización pendientes. |
 | `llm_usage` | `id`, `conversation_id?`, `operation`, `provider`, `model`, `input_tokens`, `output_tokens`, `latency_ms`, `estimated_cost`, `status`, `error_code` | Métrica de consumo separada de auditoría y logs técnicos. |
 
-Los archivos originales de la demo residen en el servidor bajo `backend/data/contratos/` y `backend/data/politica/`, no como binarios en PostgreSQL. La base almacena una referencia controlada, metadatos, fragmentos y vectores. Los materiales originales del kit permanecen intactos.
+Los archivos originales de la demo residen en el servidor bajo `backend/data/contratos/` y `backend/data/politicas/`, no como binarios en PostgreSQL. La base almacena una referencia controlada, metadatos, fragmentos y vectores. Los materiales originales del kit permanecen intactos.
 
 ## Índices y ciclo de vida
 
-- Índices de `contract.supplier_id`, `contract.end_date`, chunks por `document_id`, embeddings vectoriales y auditoría por actor/fecha.
+- Índices propuestos por proveedor y fecha de fin de contratos, `fragmentos_rag.documento_id`, vectores y auditoría por actor/fecha; su definición física sigue pendiente.
 - Los documentos originales y sus hashes son inmutables; una reimportación del mismo hash debe reutilizar contenido o informar duplicado de forma explícita.
 - La carga del original y su ingesta RAG son operaciones identificables por separado. Los estados permiten distinguir validación, extracción, indexación, finalización y error; un fallo no deja fragmentos o vectores parciales visibles. Almacenar quién cargó el archivo requiere actor autenticado y está sujeto a DEC-01.
 - Migraciones modifican esquema; seeds cargan datos demo aprobados; la ingesta procesa documentos. Son tres comandos distintos y repetibles.
 - La creación de usuarios demo valida el empleado por API ERP antes de crear cada cuenta y no restablece contraseñas existentes inadvertidamente. Una validación fallida o indisponible impide crear la cuenta afectada. El hash se calcula antes de persistir y nunca se almacena la contraseña en claro. La persistencia y revocación de sesiones quedan sujetas a DEC-01.
 - Los bearer tokens se generan aleatoriamente, se almacenan solo como hash y expiran a los 45 minutos; logout revoca el registro. Cada autenticación comprueba que la sesión no expiró ni fue revocada y que la cuenta sigue activa.
+- Las cuatro cuentas de demo se importan de `backend/data_usuarios/usuarios.json`; su contraseña inicial común se guarda como hash con sal y el primer acceso requiere cambiarla antes de operaciones ordinarias. No se restablecen contraseñas en importaciones repetidas.
 - La retención concreta de conversaciones y auditoría no está documentada: se bloqueará como DEC-07 antes de almacenar producción.
 
 ## Información de acceso

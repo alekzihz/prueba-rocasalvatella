@@ -1,14 +1,18 @@
 # Registro de aclaraciones de especificación
 
+## 2026-12-01 — Modelo inicial de documentos y acceso
+
+El responsable decide usar `fragmentos_rag` con referencia al documento, `modelo_embedding` y `version_pipeline`, sin `indices_rag` en el diseño inicial; separar los archivos en `backend/data/contratos/` y `backend/data/politicas/`; y reservar la subida a la cuenta designada del responsable de compras. Se conservan cuatro cuentas demo, con contraseña inicial común almacenada como hash y cambio obligatorio al primer acceso, sin reglas adicionales de longitud o complejidad. Véase [propuesta de modelos e ingesta](propuesta-modelos-ingesta.md) para el correo por identificar, la autorización de indexación y las demás decisiones pendientes.
+
 ## 2026-11-30 — Ubicación de archivos de RAG
 
-El responsable ha indicado que los archivos se conservarán físicamente en el servidor, dentro de `backend/data/contratos/` y `backend/data/politica/`. PostgreSQL guardará referencias y contenido indexado, no el PDF binario. Los originales del kit se conservan intactos.
+El responsable indicó inicialmente las rutas `backend/data/contratos/` y `backend/data/politica/`. La decisión posterior del 1 de diciembre cambia la segunda a `backend/data/politicas/`. PostgreSQL guardará referencias y contenido indexado, no el PDF binario. Los originales del kit se conservan intactos.
 
 ## 2026-11-30 — SQLAlchemy para persistencia backend
 
 Se adopta SQLAlchemy 2.x con psycopg 3 para PostgreSQL. El motor y las sesiones por operación pertenecen a los adaptadores; Domain permanece independiente. Alembic y migraciones versionadas continúan pendientes en DEC-09. El README del backend describe el stack actual y aclara que `create_all()` no sustituye las migraciones.
 
-**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [plan](plan.md) y [README del backend](../../backend/README.md).
+**Archivos afectados:** [backend](02-backend.spec.md), [datos](05-database.spec.md), [plan](plan.md) y README del backend (rama `backend`).
 
 ## 2026-11-30 — Propuesta de identidad local para la demo
 
