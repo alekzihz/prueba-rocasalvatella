@@ -1,25 +1,31 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { DemoRole } from '../demo/fixtures'
+import { getAuthErrorMessage } from '../services/auth-api'
 import { useAuthStore } from '../stores/auth-store'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const setAuthenticated = useAuthStore((state) => state.setAuthenticated)
-  const [role, setRole] = useState<DemoRole>('comprador')
-  const [email, setEmail] = useState('elena.navarro@brezo-logistica.es')
-  const [password, setPassword] = useState('demo')
+  const signIn = useAuthStore((state) => state.signIn)
+  const status = useAuthStore((state) => state.status)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const isSubmitting = status === 'loading'
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!email.trim() || !password.trim()) {
       setError('Introduce un correo y una contraseña para continuar.')
       return
     }
     setError(null)
-    setAuthenticated(role)
-    navigate('/')
+
+    try {
+      await signIn(email.trim(), password)
+      navigate('/', { replace: true })
+    } catch (loginError) {
+      setError(getAuthErrorMessage(loginError))
+    }
   }
 
   return (
@@ -27,7 +33,7 @@ export function LoginPage() {
       <section className="login-card" aria-labelledby="login-title">
         <div className="login-brand">
           <div className="brand-mark" aria-hidden="true">B</div>
-          <div><strong>Brezo Logística S.A.</strong><span>SSO corporativo · Demo</span></div>
+          <div><strong>Brezo Logística S.A.</strong><span>SSO corporativo</span></div>
         </div>
         <div className="login-heading">
           <p className="eyebrow">Acceso corporativo</p>
@@ -40,15 +46,11 @@ export function LoginPage() {
           <input id="email" onChange={(event) => setEmail(event.target.value)} type="email" value={email} />
           <label htmlFor="password">Contraseña</label>
           <input id="password" onChange={(event) => setPassword(event.target.value)} type="password" value={password} />
-          <label htmlFor="demo-role">Perfil de demostración</label>
-          <select id="demo-role" onChange={(event) => setRole(event.target.value as DemoRole)} value={role}>
-            <option value="solicitante">Solicitante</option>
-            <option value="comprador">Comprador</option>
-            <option value="legal">Legal</option>
-          </select>
-          <button className="button button-primary login-submit" type="submit">Entrar en modo demo</button>
+          <button className="button button-primary login-submit" disabled={isSubmitting} type="submit">
+            {isSubmitting ? 'Conectando…' : 'Iniciar sesión'}
+          </button>
         </form>
-        <p className="login-footnote">La autenticación real se conectará en una fase posterior.</p>
+        <p className="login-footnote">El rol y la identidad se obtienen del backend. Los datos de negocio siguen en modo demostración.</p>
       </section>
     </main>
   )
