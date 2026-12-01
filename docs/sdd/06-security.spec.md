@@ -19,6 +19,8 @@
 
 AUTH-01 autentica contra PostgreSQL sin consultar ERP en cada login. Las contraseñas se almacenan únicamente mediante hash de contraseña con sal única. No exponer contraseñas, hashes, tokens de sesión ni credenciales DB en logs; el bearer token solo se devuelve al iniciar sesión. La cuenta inexistente, inactiva y la contraseña incorrecta reciben una respuesta genérica equivalente.
 
+Las cuatro cuentas de demo requieren cambio de contraseña inicial en el primer acceso antes de permitir operaciones ordinarias; no se imponen reglas adicionales de longitud o complejidad. Solo la cuenta designada del responsable de compras puede subir PDF; el correo exacto debe confirmarse y verificarse en el servidor. El permiso de activar indexación por rol queda pendiente.
+
 La sesión es un bearer token opaco de 45 minutos enviado por `Authorization: Bearer`. Su hash se guarda en PostgreSQL; logout revoca la sesión inmediatamente y cada petición protegida comprueba expiración, revocación y cuenta activa. Quedan pendientes la limitación de intentos y su política, y la propagación de identidad a MCP. La solución es para demo y no aprueba su uso en producción (DEC-01/09/10).
 
 ## Clasificación operativa de registros
