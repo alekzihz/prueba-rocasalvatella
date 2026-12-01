@@ -19,7 +19,7 @@ Para un contrato se propone extraer proveedor, CIF, objeto, importe anual sin IV
 
 Para cubrir íntegramente los requisitos también se necesitan entidades persistentes para **extracción contractual con evidencias** y **preguntas, respuestas, citas y correo del usuario**. Se propone resolverlas con tablas adicionales (`contratos_extraidos` y `conversaciones`), con claves foráneas, datos y permisos propios. Su forma definitiva y la necesidad de otras tablas para versiones de índice o auditoría quedan pendientes de revisión. No se debe almacenar una respuesta sensible en un registro accesible a roles sin permiso.
 
-Las capturas muestran `usuarios.id` numérico y `fragmentos_documento.documento_id` de texto. La versión anterior del código usaba `usuarios.empleado_id` como clave y `fragmentos_rag` asociado a `indices_rag` por claves numéricas; la adaptación posterior se está desarrollando en la rama de backend. El 1 de diciembre de 2026 se inspeccionó la base local configurada: `documentos` y `fragmentos_documento` estaban vacías y sin claves foráneas entrantes; ambas se eliminaron a petición del responsable. No se modificaron las demás tablas. Antes de crear las nuevas, inspeccionar las restricciones y los datos restantes y diseñar una migración compatible. `create_all()` no modifica tablas existentes.
+Las capturas muestran `usuarios.id` numérico y `fragmentos_documento.documento_id` de texto. El código actual usa `usuarios.empleado_id` como clave y `fragmentos_rag` asociado a `indices_rag` por claves numéricas. El 1 de diciembre de 2026 se inspeccionó la base local configurada: `documentos` y `fragmentos_documento` estaban vacías y sin claves foráneas entrantes; ambas se eliminaron a petición del responsable. No se modificaron las demás tablas. Antes de crear las nuevas, inspeccionar las restricciones y los datos restantes y diseñar una migración compatible. `create_all()` no modifica tablas existentes.
 
 ## Flujos previstos
 
@@ -45,7 +45,7 @@ Las capturas muestran `usuarios.id` numérico y `fragmentos_documento.documento_
 
 ## Decisiones pendientes
 
-- Impedir que la cuenta local responsable `E-05` realice operaciones que requieran un empleado ERP hasta contar con una vinculación válida.
+- La cuenta local responsable es la quinta y puede consultar información contractual reservada. Su ID no corresponde a un empleado ERP; cualquier operación que exija identidad ERP debe impedirse hasta contar con una vinculación válida.
 - Si se aceptan las tablas adicionales y cómo migrar el esquema restante sin pérdida de datos.
 - Modelo LLM, tratamiento de datos, límites operativos y retención del historial.
 - Límites de archivos, estrategia de ejecución aislada y tratamiento de documentos escaneados.

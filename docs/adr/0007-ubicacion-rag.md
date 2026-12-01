@@ -1,6 +1,6 @@
 # ADR-0007: Ubicación de la biblioteca RAG dentro de backend
 
-**Nota:** [ADR-0008](0008-monorepo-mcp-rag.md) precisa la estructura anidada de RAG y la ubicación de MCP.
+**Nota posterior:** el adaptador MCP se ubica en `backend/brezo_mcp/`; el prototipo RAG se conserva bajo `backend/rag/` y su paquete anidado `rag/`.
 
 **Estado:** decisión del responsable · **Fecha:** 2026-11-29 · **Relaciona:** ADR-0005 y ADR-0006; modifica su ubicación física, conservando los demás principios.
 

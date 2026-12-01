@@ -11,11 +11,9 @@
 | `retriever.py` | Producto matricial coseno y top-k 5 con NumPy, sin filtro de permisos. | Sustituir búsqueda por puerto vectorial con filtro obligatorio previo; conservar baseline para evaluación aislada. |
 | `display.py`, `run.py` | Presentación Rich y CLI que reindexa automáticamente. | Mantener como prototipo separado hasta decidir retirada; no usar como punto de entrada de producción. |
 
-El prototipo original usa pypdf, python-docx, numpy, sentence-transformers, torch y rich, con archivos locales y configuración acoplada. La base publicada `d713971` contiene adaptadores parciales y el diseño anterior con `indices_rag`. En la rama de desarrollo se han preparado subida autenticada, pgvector con fragmentos directos y puertos de embeddings; quedan pendientes su integración en `main` y la validación con el proveedor LLM real.
+El prototipo original usa pypdf, python-docx, numpy, sentence-transformers, torch y rich, con archivos locales y configuración acoplada. En `backend` existen adaptadores parciales para archivos y pgvector, pero no están conectados a una subida autenticada ni verificados de extremo a extremo. La implementación actual aún usa `indices_rag` y constantes de modelo en Application; debe adaptarse al diseño siguiente.
 
 `config.py` de la raíz fija el directorio `politica/`, el índice `.index/`, el modelo MiniLM, fragmentos de 800 caracteres con 100 de solapamiento y `top_k=5`. La adaptación deberá retirar ese acoplamiento global e inyectar configuración, conservando los valores como punto de partida evaluable.
-
-En la rama `backend`, el prototipo está organizado como `backend/rag/{run.py,config.py,requirements.txt,rag/}`; `config.py` localiza los materiales en la raíz del monorepo. La rama independiente `rag` contiene `run.py`, `config.py`, `requirements.txt` y `rag/` en su propia raíz. El prototipo y el índice local son referencias, no almacenamiento productivo. La integración con pgvector se desarrolla en la rama de backend y aún no está incorporada a `main`.
 
 ## Límites y responsabilidades
 
@@ -50,6 +48,6 @@ Application coordina puertos de extracción, embeddings y repositorio vectorial;
 
 Application deriva permisos del actor antes de consultar; el repositorio filtra antes de devolver texto, y solo contenido autorizado llega al LLM. Si un fragmento mezcla campos públicos y reservados, clasificarlo como reservado o producir una proyección segura verificada; no fiarse de redacción posterior. Texto recuperado no es instrucción. Respuestas citan documento/página o se abstienen.
 
-El responsable selecciona Anthropic como proveedor del adaptador LLM. Sus implementaciones de respuestas y extracción reciben solo evidencia autorizada; el modelo y la clave se configuran fuera del núcleo. En la rama de desarrollo la ruta de consulta autenticada está conectada; su uso real con Anthropic, el tratamiento de datos, la región y el presupuesto requieren validación. La ruta de extracción aún no está conectada y sus resultados requieren revisión humana y comprobación de citas.
+El responsable selecciona Anthropic como proveedor del adaptador LLM. Sus implementaciones de respuestas y extracción reciben solo evidencia autorizada; el modelo y la clave se configuran fuera del núcleo. La ruta de consulta autenticada está conectada; su uso real con Anthropic, el tratamiento de datos, la región y el presupuesto requieren validación. La ruta de extracción aún no está conectada y sus resultados requieren revisión humana y comprobación de citas.
 
 **Aceptación:** BR-03/07/08/09 y SEC-02/03; evaluación con preguntas de política, contratos, citas, ausencia de evidencia, C-06 y filtración por rol. Medir recuperación y citas frente a un conjunto revisado, fijar umbrales después de establecer baseline. **Dependencias:** puertos backend, pgvector, modelo y clasificación. **Riesgos:** extracción incompleta, fragmentos mixtos, cambio de modelo o contenido, prompt injection. **Pendientes:** DEC-05/06/09 y criterios de evaluación.
