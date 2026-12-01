@@ -4,7 +4,7 @@ Proyecto para definir un asistente que ayude a consultar información relacionad
 
 ## Inicio del proyecto
 
-El proyecto está en fase de diseño y especificación. Antes de implementar, consulta [AGENTS.md](./AGENTS.md), que recoge las instrucciones y límites de trabajo.
+El proyecto combina diseño y especificación con una base parcial en la rama `backend`. Antes de implementar, consulta [AGENTS.md](./AGENTS.md), que recoge las instrucciones y límites de trabajo.
 
 La documentación de compras en PDF y el archivo `data del erp` se facilitarán para el proyecto. El ERP simulado está en `erp-mock/`.
 
@@ -18,7 +18,8 @@ Las especificaciones y criterios de aceptación están en [docs/sdd](./docs/sdd/
 - **V2 — Refinamiento:** especificaciones separadas por componente, límites de integración para MCP, análisis del RAG existente y plan por dependencias. Se aclararon posteriormente los criterios frente a la política de compras.
 - **V3 — Gobernanza de agentes:** jerarquía entre instrucciones globales y locales, alcance de trabajo y gestión de contexto. La excepción para solicitudes HTTP del ERP permanece en las instrucciones globales y se explica en su archivo local.
 - **V3.1 — Instrucciones del ERP:** se añadieron excepciones para `start.sh` y `.env.example` junto a `.http`, y se precisó el uso local del servidor, la configuración y las pruebas manuales.
-- **V4 — Flujo y sincronización:** [propuesta de ramas, rutas y scripts](./docs/sdd/08-sincronizacion.spec.md), pendiente de revisión antes de implementar las herramientas.
-- **V4.1 — Scripts de sincronización:** `scripts/main-sinronizacion.sh` sincroniza adiciones y modificaciones excepto el README raíz; los scripts de módulo recuperan únicamente las instrucciones globales y locales y su script. Deben ejecutarse con `bash` desde un árbol limpio; las ramas de destino deben existir.
+- **V4 — Flujo y sincronización:** [propuesta histórica de ramas, rutas y scripts](./docs/sdd/08-sincronizacion.spec.md); el flujo de ramas ha cambiado desde entonces.
+- **V4.1 — Scripts de sincronización:** los scripts documentados en esa iteración requieren revisión antes de volver a usarse, pues pueden apuntar a ramas retiradas o recuperar archivos fuera del alcance documental.
+- **Backend y RAG:** se actualizan las especificaciones de identidad y primer acceso, carga única de contratos y políticas, extracción de datos con referencias, almacenamiento local y persistencia de fragmentos en PostgreSQL/pgvector. El diseño mantiene embeddings y LLM tras puertos configurables, y una cuenta responsable administra la subida. Véanse [backend](./docs/sdd/02-backend.spec.md), [RAG](./docs/sdd/04-rag.spec.md) y la [propuesta de modelos e ingesta](./docs/sdd/propuesta-modelos-ingesta.md).
 
-Este resumen documenta el trabajo de esta rama; no implica aprobación de las decisiones pendientes ni inicio de implementación.
+Este resumen documenta el trabajo de esta rama. La implementación de backend y RAG es parcial: siguen pendientes los permisos de indexación, el proveedor LLM y las pruebas integradas.
