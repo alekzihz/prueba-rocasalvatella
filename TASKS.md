@@ -8,9 +8,11 @@
 - SDD canónico actualizado en el worktree principal:
   `docs/sdd/03-frontend.spec.md`.
 - Skill instalada: `vercel-react-best-practices`.
-- La subida PDF mantiene una vista previa local: el router backend de contratos
-  todavía no implementa `POST /api/v1/contratos/upload`.
-- Tests actuales: 13 pasando.
+- La subida PDF usa `POST /api/v1/documentos` para la cuenta `responsable` y
+  admite `contrato` o `politica`; la extracción estructurada aún no está
+  expuesta por REST.
+- El catálogo consume el contrato previsto `GET /api/v1/documentos/all`.
+- Tests actuales: 18 pasando.
 - Router y Zustand instalados con versiones exactas.
 - amCharts 5 está integrado en el dashboard; Three.js sigue fuera de alcance.
 
@@ -73,8 +75,8 @@
 - [x] Añadir indicadores visibles `Datos de demostración`.
 - [x] Obtener identidad y rol del backend para el shell autenticado.
 - [ ] Crear guardia de desarrollo que detecte llamadas de red no autorizadas.
-- [x] Desconectar `uploadContract` de la primera fase sin eliminar el contrato
-      de servicio futuro.
+- [x] Mantener el servicio de carga separado de las páginas y conectado al
+      endpoint documental disponible.
 
 ## Fase 2 — Login y contratos — P0
 
@@ -83,7 +85,9 @@
 - [x] Implementar pantalla basada en `acceso-corporativo.html`.
 - [x] Implementar validación local y estado de error.
 - [x] Conectar login, `/auth/me` y logout con el backend FastAPI.
-- [x] Mantener el token bearer únicamente en memoria.
+- [x] Implementar el flujo de primer acceso con `/auth/cambiar-password`.
+- [x] Mantener el token bearer fuera de `localStorage` y limitarlo a la pestaña.
+- [x] Restaurar la sesión de la pestaña tras recargar y validarla con `/auth/me`.
 - [x] Implementar logout y protección visual de rutas.
 - [x] Mostrar el rol devuelto por `/auth/me` sin convertirlo en autorización cliente.
 
@@ -93,9 +97,12 @@
 - [ ] Completar búsqueda, filtros y estados vacíos.
 - [x] Implementar `/contratos/nuevo` dentro del shell.
 - [x] Mantener validación local de PDF.
-- [x] Sustituir progreso XHR por estados demo sin porcentajes inventados.
+- [x] Mostrar progreso XHR real de carga documental.
 - [x] Implementar estados `selected`, `processing` y `error`.
-- [ ] Añadir estado explícito `backend-unavailable`.
+- [x] Añadir estados explícitos de backend no disponible y autorización.
+- [x] Adaptar multipart a `tipo=contrato` y `archivo`.
+- [x] Permitir carga de políticas para la cuenta `responsable`.
+- [x] Añadir catálogo `/all` y ficha navegable desde el nombre del documento.
 - [x] Implementar detalle basado en `detalle-contrato-ctr-2026-041.html`.
 - [x] Mostrar extracción demo y estado no confirmado.
 - [ ] Completar campos ausentes, errores OCR y evidencias.
@@ -180,7 +187,7 @@
 
 ## Fase 8 — Integración backend — P2
 
-- [x] Conectar contratos REST disponibles de autenticación y sesión.
+- [x] Conectar contratos REST disponibles de autenticación, primer acceso y documentos.
 - [ ] Aprobar contratos de contratos, extracción y evidencias.
 - [ ] Aprobar contratos de política y RAG.
 - [ ] Aprobar contratos de proveedores y solicitudes.
@@ -195,8 +202,8 @@
 ## Definición de terminado de la fase GUI con autenticación
 
 - [ ] Todas las rutas previstas son navegables.
-- [x] No se realizan llamadas de negocio no soportadas; la sesión usa solo los
-      endpoints backend implementados.
+- [x] No se realizan llamadas de negocio no soportadas; sesión y carga usan solo
+      los endpoints backend implementados.
 - [ ] Los fixtures están claramente marcados como demo.
 - [ ] Login, contratos, política, asistentes, solicitudes y dashboard tienen
       estados principales representados.

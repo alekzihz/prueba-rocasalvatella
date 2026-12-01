@@ -3,9 +3,13 @@ const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? ''
 export const API_BASE_URL = configuredApiBaseUrl.replace(/\/$/, '')
 export const AUTH_LOGIN_ENDPOINT = import.meta.env.VITE_AUTH_LOGIN_ENDPOINT?.trim() || '/api/v1/auth/login'
 export const AUTH_ME_ENDPOINT = import.meta.env.VITE_AUTH_ME_ENDPOINT?.trim() || '/api/v1/auth/me'
+export const AUTH_CHANGE_PASSWORD_ENDPOINT =
+  import.meta.env.VITE_AUTH_CHANGE_PASSWORD_ENDPOINT?.trim() || '/api/v1/auth/cambiar-password'
 export const AUTH_LOGOUT_ENDPOINT = import.meta.env.VITE_AUTH_LOGOUT_ENDPOINT?.trim() || '/api/v1/auth/logout'
 export const CONTRACT_UPLOAD_ENDPOINT =
-  import.meta.env.VITE_CONTRACT_UPLOAD_ENDPOINT?.trim() || '/api/v1/contratos/upload'
+  import.meta.env.VITE_CONTRACT_UPLOAD_ENDPOINT?.trim() || '/api/v1/documentos'
+export const DOCUMENTS_ALL_ENDPOINT =
+  import.meta.env.VITE_DOCUMENTS_ALL_ENDPOINT?.trim() || '/api/v1/documentos/all'
 
 const configuredMaxUploadSizeMb = Number(import.meta.env.VITE_MAX_UPLOAD_SIZE_MB)
 

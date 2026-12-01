@@ -46,6 +46,14 @@ describe('normalizeContractUploadResponse', () => {
     expect(result.extraction.provider).toBe('Proveedor alternativo')
   })
 
+  it('maps the numeric document id returned by the document endpoint', () => {
+    const result = normalizeContractUploadResponse({ id: 42, nombre: 'contrato.pdf', tipo: 'contrato' })
+
+    expect(result.documentId).toBe('42')
+    expect(result.extraction.provider).toBeNull()
+    expect(result.persisted).toBeNull()
+  })
+
   it('rejects a non-object response', () => {
     expect(() => normalizeContractUploadResponse([])).toThrow()
   })

@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { getAuthErrorMessage } from '../services/auth-api'
 import { useAuthStore } from '../stores/auth-store'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const signIn = useAuthStore((state) => state.signIn)
   const status = useAuthStore((state) => state.status)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const isSubmitting = status === 'loading'
+  const passwordChanged = Boolean((location.state as { passwordChanged?: boolean } | null)?.passwordChanged)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -41,6 +43,7 @@ export function LoginPage() {
           <p>Plataforma interna de compras y contratos.</p>
         </div>
         {error ? <div className="feedback feedback-validation" role="alert">{error}</div> : null}
+        {passwordChanged ? <div className="feedback feedback-processing" role="status">Contraseña actualizada. Inicia sesión de nuevo.</div> : null}
         <form className="login-form" onSubmit={handleSubmit}>
           <label htmlFor="email">Correo electrónico corporativo</label>
           <input id="email" onChange={(event) => setEmail(event.target.value)} type="email" value={email} />

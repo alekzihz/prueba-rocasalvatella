@@ -9,6 +9,7 @@ export type UploadProgressHandler = (progress: number) => void
 
 export interface UploadContractOptions {
   accessToken?: string
+  documentType?: 'contrato' | 'politica'
   onUploadProgress?: UploadProgressHandler
   onUploadComplete?: () => void
 }
@@ -96,7 +97,8 @@ export function uploadContract(
     })
 
     const formData = new FormData()
-    formData.append('file', file, file.name)
+    formData.append('tipo', options.documentType ?? 'contrato')
+    formData.append('archivo', file, file.name)
     request.send(formData)
   })
 }
@@ -111,7 +113,7 @@ export function normalizeContractUploadResponse(payload: unknown): ContractUploa
   const extractionSource = firstRecord(data.extraction, data.contract, nestedDocument, data) ?? {}
 
   return {
-    documentId: firstString(
+    documentId: firstIdentifier(
       data.document_id,
       data.documentId,
       nestedDocument?.id,
@@ -157,6 +159,14 @@ function firstRecord(...values: unknown[]): Record<string, unknown> | undefined 
 function firstString(...values: unknown[]): string | null {
   const value = values.find((candidate) => typeof candidate === 'string' && candidate.trim() !== '')
   return typeof value === 'string' ? value : null
+}
+
+function firstIdentifier(...values: unknown[]): string | null {
+  const value = values.find(
+    (candidate) =>
+      (typeof candidate === 'string' && candidate.trim() !== '') || typeof candidate === 'number',
+  )
+  return typeof value === 'number' ? String(value) : typeof value === 'string' ? value : null
 }
 
 function firstBoolean(...values: unknown[]): boolean | null {
