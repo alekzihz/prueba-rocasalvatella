@@ -1,7 +1,7 @@
 import { getHttpErrorMessage, normalizeContractUploadResponse } from './contracts-api'
 
 describe('normalizeContractUploadResponse', () => {
-  it('maps the proposed backend shape without inventing missing fields', () => {
+  it('maps the proposed service shape without inventing missing fields', () => {
     const result = normalizeContractUploadResponse({
       document_id: 'doc-123',
       persisted: true,
@@ -60,7 +60,11 @@ describe('normalizeContractUploadResponse', () => {
 
   it('maps HTTP failures to actionable messages', () => {
     expect(getHttpErrorMessage(401)).toBe('No tienes autorización para subir contratos.')
-    expect(getHttpErrorMessage(413)).toBe('El backend rechazó el archivo por superar su límite de tamaño.')
-    expect(getHttpErrorMessage(503)).toBe('El backend no pudo procesar el contrato.')
+    expect(getHttpErrorMessage(413)).toBe('El servicio rechazó el archivo por superar su límite de tamaño.')
+    expect(getHttpErrorMessage(422)).toBe(
+      'El archivo ya existe. El contenido de cada documento debe ser único; selecciona otro archivo.',
+    )
+    expect(getHttpErrorMessage(409)).toBe(getHttpErrorMessage(422))
+    expect(getHttpErrorMessage(503)).toBe('El servicio no pudo procesar el contrato.')
   })
 })

@@ -53,7 +53,7 @@ export function LoginPage() {
             {isSubmitting ? 'Conectando…' : 'Iniciar sesión'}
           </button>
         </form>
-        <p className="login-footnote">El rol y la identidad se obtienen del backend. Los datos de negocio siguen en modo demostración.</p>
+        <p className="login-footnote">El rol y la identidad se obtienen del servicio de acceso. Los datos de negocio siguen en modo demostración.</p>
       </section>
     </main>
   )

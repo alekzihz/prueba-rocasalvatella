@@ -75,7 +75,7 @@ export function uploadContract(
       } catch {
         reject(
           new ContractApiError(
-            'El backend devolvió una respuesta no válida.',
+            'El servicio devolvió una respuesta no válida.',
             'invalid-response',
             request.status,
           ),
@@ -86,7 +86,7 @@ export function uploadContract(
     request.addEventListener('error', () => {
       reject(
         new ContractApiError(
-          `No se pudo conectar con el backend en ${API_BASE_URL || 'la API configurada'}.`,
+          `No se pudo conectar con el servicio en ${API_BASE_URL || 'la API configurada'}.`,
           'network',
         ),
       )
@@ -190,14 +190,18 @@ export function getHttpErrorMessage(status: number): string {
   }
 
   if (status === 413) {
-    return 'El backend rechazó el archivo por superar su límite de tamaño.'
+    return 'El servicio rechazó el archivo por superar su límite de tamaño.'
+  }
+
+  if (status === 409 || status === 422) {
+    return 'El archivo ya existe. El contenido de cada documento debe ser único; selecciona otro archivo.'
   }
 
   if (status >= 400 && status < 500) {
-    return 'El backend rechazó el contrato. Revisa el archivo e inténtalo de nuevo.'
+    return 'El servicio rechazó el contrato. Revisa el archivo e inténtalo de nuevo.'
   }
 
-  return 'El backend no pudo procesar el contrato.'
+  return 'El servicio no pudo procesar el contrato.'
 }
 
 export { CONTRACT_UPLOAD_ENDPOINT }

@@ -3,11 +3,9 @@
 Frontend de Brezo Workspace para contratos, políticas, compras y Brezo
 Intelligence.
 
-La aplicación combina autenticación y carga documental real contra el backend
-FastAPI con una interfaz de negocio todavía guiada por fixtures locales. El
-backend actual expone salud, sesión y documentos; el frontend está preparado
-para el catálogo completo `/api/v1/documentos/all` y los routers de contratos,
-proveedores y solicitudes aún están pendientes de implementación.
+La aplicación combina autenticación, carga documental y gestión de solicitudes
+contra el backend FastAPI. Los módulos sin contrato REST siguen usando fixtures
+locales identificadas como demostración.
 
 ## Estado actual
 
@@ -18,31 +16,33 @@ Incluido:
   `/api/v1/auth/logout`;
 - cambio de contraseña de primer acceso;
 - dashboard operativo;
+- consumo LLM conectado: resumen propio y desglose global por usuario para `responsable`;
 - listado y detalle de contratos;
 - carga de PDF al catálogo documental para el rol `responsable`;
 - selección de contrato o política de compras al cargar;
 - catálogo de todos los documentos con nombre navegable y ficha documental;
+- consulta, descarga e indexación desde la ficha documental;
+- extracción y consulta de los datos contractuales, con evidencias y estado de revisión;
+- eliminación confirmada de documentos desde el catálogo para el rol `responsable`;
 - visor demo de política de compras;
-- asistente documental y agente de solicitudes en modo demo;
-- listado demo de solicitudes de compra;
+- asistente documental conectado a la consulta autorizada, con historial por usuario, FAQ versionada, estados de carga, error, ausencia de evidencia y citas;
+- agente de solicitudes conectado a `POST /api/v1/solicitudes`, con confirmación
+  explícita e idempotencia;
+- listado y detalle de solicitudes conectados a `GET /api/v1/solicitudes`;
+- aprobación y rechazo conectados a `PATCH /api/v1/solicitudes/{id}`;
 - responsive, focus visible y `prefers-reduced-motion`;
 - fixtures tipadas y stores Zustand para estado de sesión/UI.
 
 No conectado todavía:
 
-- extracción estructurada y evidencias del contrato: el backend todavía no
-  expone ese resultado por REST;
-- lectura/descarga del contenido PDF: el backend actual solo devuelve metadatos
-  del documento;
-- endpoints de negocio para contratos, proveedores y solicitudes;
+- catálogo remoto de sociedades, centros de coste y proveedores;
 - integración ERP/RAG/MCP;
-- creación, aprobación o rechazo real de solicitudes;
 - amCharts 5 y Three.js.
 
-Los datos de negocio visibles deben interpretarse como demostración. La UI no
-presenta una extracción, persistencia, aprobación o registro en ERP como
-confirmado por un servidor. La identidad y el rol del usuario sí proceden del
-backend después de un login válido.
+Los datos de negocio que todavía usan fixtures deben interpretarse como
+demostración. La extracción documental de la ficha solo se muestra cuando la
+devuelve el backend y conserva el estado de revisión recibido. La identidad y
+el rol del usuario proceden del backend después de un login válido.
 
 ## Arranque
 
@@ -109,8 +109,10 @@ El flujo de datos actual es:
 
 ```text
 Login → API de autenticación → token bearer en sessionStorage → actor autenticado
-Carga PDF → API documental → documento almacenado → extracción pendiente
-Página de negocio → feature visual → fixtures locales
+Carga PDF → catálogo → ficha → descarga/indexación/eliminación autorizadas
+Consulta → recuperación RAG filtrada por rol → respuesta con citas → conversación persistida
+Solicitudes → adaptador API autenticado → backend → ERP
+Módulos sin contrato → feature visual → fixtures locales
 ```
 
 Los adaptadores API mantienen los detalles HTTP fuera de las páginas. El token
@@ -168,24 +170,21 @@ de especificaciones frontend.
 
 ## Integración backend pendiente
 
-La autenticación y la carga documental disponible ya están conectadas al
-backend de la rama `backend`. El catálogo `/documentos/all` queda como contrato
-de integración para la siguiente actualización del backend. El resto se
-realizará cuando existan contratos REST implementados para:
+La autenticación, el ciclo documental completo (`upload`, `all`, detalle,
+descarga, extracción, indexación y eliminación), la consulta documental del
+asistente y las solicitudes están conectados al backend. Queda pendiente:
 
-- contratos, extracción y evidencias;
-- política y consultas RAG;
-- proveedores;
-- solicitudes, evaluaciones y aprobaciones;
+- historial del asistente y gestión de conversaciones;
+- catálogo de sociedades, centros de coste y proveedores;
 - conversaciones y citas del asistente;
 - auditoría y resultados ambiguos del ERP.
 
 La autorización real siempre pertenece al backend. El frontend no confía en un
 rol enviado por el cliente, no repite automáticamente una mutación ambigua y
-no presenta los fixtures como datos autorizados del servidor.
+no presenta los fixtures restantes como datos autorizados del servidor.
 
 ## Seguimiento
 
 El backlog operativo está en [`TASKS.md`](./TASKS.md). La siguiente fase es
-conectar los endpoints de negocio que todavía faltan y completar las pruebas
-de la interfaz.
+conectar los catálogos maestros ERP y completar las pruebas de componentes y
+E2E.

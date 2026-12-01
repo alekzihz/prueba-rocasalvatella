@@ -24,6 +24,6 @@ export function PageFrame({ eyebrow, title, description, actions, children }: Pa
   )
 }
 
-export function DemoNotice({ children = 'Datos de demostración · Backend no conectado' }: { children?: ReactNode }) {
+export function DemoNotice({ children = 'Datos de demostración · Servicio no conectado' }: { children?: ReactNode }) {
   return <div className="demo-notice" role="status">{children}</div>
 }

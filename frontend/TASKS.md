@@ -3,16 +3,17 @@
 ## Estado actual
 
 - Rama: `frontend`.
-- Alcance activo: **GUI + autenticación backend**; las operaciones de negocio
-  siguen usando fixtures hasta que existan sus routers REST.
+- Alcance activo: **GUI + autenticación + solicitudes REST**; contratos
+  documentales y solicitudes ya tienen adaptadores backend, mientras el resto
+  de módulos conserva sus fixtures o contratos pendientes.
 - SDD canónico actualizado en el worktree principal:
   `docs/sdd/03-frontend.spec.md`.
 - Skill instalada: `vercel-react-best-practices`.
-- La subida PDF usa `POST /api/v1/documentos` para la cuenta `responsable` y
-  admite `contrato` o `politica`; la extracción estructurada aún no está
-  expuesta por REST.
+- La subida PDF usa `POST /api/v1/documentos/upload` para la cuenta
+  `responsable`, admite `contrato` o `politica` y la ficha conecta los
+  endpoints de extracción contractual.
 - El catálogo consume el contrato previsto `GET /api/v1/documentos/all`.
-- Tests actuales: 18 pasando.
+- Tests actuales: 40 pasando.
 - Router y Zustand instalados con versiones exactas.
 - amCharts 5 está integrado en el dashboard; Three.js sigue fuera de alcance.
 
@@ -103,24 +104,29 @@
 - [x] Adaptar multipart a `tipo=contrato` y `archivo`.
 - [x] Permitir carga de políticas para la cuenta `responsable`.
 - [x] Añadir catálogo `/all` y ficha navegable desde el nombre del documento.
+- [x] Conectar detalle, descarga e indexación documental con sus endpoints REST.
+- [x] Añadir eliminación confirmada de documentos para la cuenta `responsable`.
 - [x] Implementar detalle basado en `detalle-contrato-ctr-2026-041.html`.
-- [x] Mostrar extracción demo y estado no confirmado.
-- [ ] Completar campos ausentes, errores OCR y evidencias.
+- [x] Mostrar la extracción real del backend, campos ausentes, estado de revisión y evidencias.
 - [ ] Aplicar visibilidad demo de campos reservados por rol.
 
 ## Fase 3 — Compras y solicitudes — P1
 
-- [ ] Implementar listado basado en `solicitudes-de-compra.html`.
-- [ ] Implementar tabs locales por estado.
-- [ ] Implementar detalle y línea temporal de aprobaciones.
-- [ ] Implementar formulario local de solicitud.
-- [ ] Implementar búsqueda demo de proveedor.
-- [ ] Implementar selección demo de sociedad y centro de coste.
-- [ ] Implementar evaluación visual de aprobaciones requeridas.
-- [ ] Implementar resumen previo a confirmar.
-- [ ] Implementar diálogo de confirmación explícita.
-- [ ] Finalizar la mutación demo en `blocked-no-backend`.
-- [ ] No mostrar registro real, aprobación real ni cambio de ERP.
+- [x] Implementar listado basado en `solicitudes-de-compra.html`.
+- [x] Implementar tabs locales por estado.
+- [x] Implementar detalle y línea temporal de aprobaciones.
+- [x] Implementar formulario local de solicitud.
+- [x] Implementar búsqueda demo de proveedor.
+- [x] Implementar selección demo de sociedad y centro de coste.
+- [x] Implementar evaluación visual de aprobaciones requeridas.
+- [x] Implementar resumen previo a confirmar.
+- [x] Implementar diálogo de confirmación explícita.
+- [x] Conectar listado y detalle a `GET /api/v1/solicitudes`.
+- [x] Conectar altas a `POST /api/v1/solicitudes` con `Idempotency-Key`.
+- [x] Conectar aprobación y rechazo a `PATCH /api/v1/solicitudes/{id}`.
+- [x] Mostrar estados de éxito, error ERP y mutación ambigua sin reintento automático.
+- [ ] Sustituir el catálogo local de maestros por endpoints backend de sociedades,
+      centros de coste y proveedores.
 
 ## Fase 4 — Política y asistentes — P1
 
@@ -133,21 +139,22 @@
 
 ### Asistente documental
 
-- [ ] Implementar pantalla basada en `brezo-intelligence-consultar.html`.
-- [ ] Implementar historial local y nueva consulta.
-- [ ] Implementar mensajes demo y estado de procesamiento.
-- [ ] Implementar citas con documento y página.
-- [ ] Implementar `no-evidence`, `forbidden` y `error`.
+- [x] Implementar pantalla de consulta conectada a `POST /api/v1/asistente/preguntar`.
+- [x] Implementar historial del usuario autenticado y nueva consulta.
+- [x] Implementar mensajes reales y estado de procesamiento.
+- [x] Implementar citas con documento y página.
+- [x] Implementar `no-evidence`, `forbidden` y `error`.
+- [x] Añadir FAQ visible al asistente con respuesta vigente, versión y fuente.
 - [ ] Aplicar restricciones de visibilidad por rol en fixtures.
 
 ### Agente de solicitudes
 
-- [ ] Implementar pantalla basada en `brezo-intelligence-gestionar.html`.
-- [ ] Separar el flujo guiado del chat documental.
-- [ ] Implementar pasos de proveedor, necesidad, importe, periodicidad,
+- [x] Implementar pantalla basada en `brezo-intelligence-gestionar.html`.
+- [x] Separar el flujo guiado del chat documental.
+- [x] Implementar pasos de proveedor, necesidad, importe, periodicidad,
       sociedad y centro de coste.
-- [ ] Implementar validación local y resumen.
-- [ ] Implementar confirmación pendiente sin mutación real.
+- [x] Implementar validación local y resumen.
+- [x] Implementar confirmación pendiente sin mutación real.
 
 ## Fase 5 — Dashboard y visualizaciones — P1
 
@@ -160,7 +167,8 @@
 - [x] Cargarlo de forma diferida solo en el dashboard.
 - [x] Implementar gráfico de solicitudes por estado.
 - [x] Implementar gráfico de vencimientos.
-- [ ] Cubrir estados sin datos y error visual.
+- [x] Conectar consumo LLM propio y desglose global del responsable.
+- [x] Cubrir estados sin datos y error visual del consumo conectado.
 
 ## Fase 6 — Calidad y cierre GUI — P1
 
@@ -187,12 +195,12 @@
 
 ## Fase 8 — Integración backend — P2
 
-- [x] Conectar contratos REST disponibles de autenticación, primer acceso y documentos.
-- [ ] Aprobar contratos de contratos, extracción y evidencias.
+- [x] Conectar contratos REST disponibles de autenticación, primer acceso y documentos, incluida la eliminación autorizada.
+- [x] Aprobar contratos de documentos, extracción y evidencias para la primera integración.
 - [ ] Aprobar contratos de política y RAG.
 - [ ] Aprobar contratos de proveedores y solicitudes.
 - [ ] Aprobar confirmación, idempotencia y estados ambiguos.
-- [ ] Sustituir adaptadores demo por adaptadores API.
+- [ ] Sustituir los adaptadores demo restantes por adaptadores API.
 - [ ] Añadir TanStack Query u otra solución de estado remoto aprobada.
 - [x] Integrar autenticación real sin guardar credenciales en `localStorage`.
 - [ ] Añadir manejo de `401`, `403`, `404`, `409`, `422`, `503` y timeout.
@@ -209,13 +217,14 @@
       estados principales representados.
 - [ ] El rol demo no se presenta como autorización real.
 - [ ] No hay porcentajes de progreso inventados.
-- [ ] No hay confirmaciones ficticias de ERP o backend.
-- [ ] Las mutaciones terminan en estado bloqueado por falta de backend.
+- [x] No hay confirmaciones ficticias de ERP o backend.
+- [x] Las mutaciones de solicitudes muestran el resultado confirmado por backend
+      o el estado ambiguo sin reintento automático.
 - [ ] La interfaz es usable con teclado y responsive.
 - [ ] `npm test` y `npm run build` pasan.
 
 ## Siguiente tarea recomendada
 
-Implementar los routers backend de contratos y solicitudes, acordar sus
-esquemas REST y conectar cada pantalla mediante adaptadores API. No comenzar
-todavía con amCharts ni Three.js.
+Implementar los endpoints backend de maestros ERP y sustituir el catálogo local
+del agente por adaptadores API. Después añadir pruebas de componentes y E2E de
+solicitudes contra un backend controlado.
