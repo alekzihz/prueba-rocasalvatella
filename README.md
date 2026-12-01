@@ -29,3 +29,15 @@ Los materiales originales pueden facilitarse por separado y no estar presentes e
 ## Documentación para agentes
 
 Las especificaciones y criterios de aceptación están en [docs/sdd](./docs/sdd/) y las decisiones arquitectónicas en [docs/adr](./docs/adr/). Consulta el [registro de aclaraciones](./docs/sdd/registro-cambios.md) para conocer las correcciones recientes y sus fuentes. Las decisiones pendientes permanecen en [plan.md](./docs/sdd/plan.md).
+
+## Especificación frontend
+
+La especificación ampliada del frontend está en
+[docs/sdd/03-frontend.spec.md](./docs/sdd/03-frontend.spec.md). Define la
+arquitectura visual de Brezo Workspace, sus rutas, estados, roles, criterios de
+accesibilidad y contratos pendientes con backend.
+
+La primera fase acordada es **GUI-only**: utiliza fixtures locales y no realiza
+llamadas al backend, ERP, RAG o MCP. Las operaciones de subida, consulta y
+compra deben distinguir siempre los datos de demostración de los resultados
+confirmados por el servidor.
