@@ -12,18 +12,6 @@ La documentación de compras en PDF y el archivo `data del erp` se facilitarán 
 
 Las especificaciones y criterios de aceptación están en [docs/sdd](./docs/sdd/) y las decisiones arquitectónicas en [docs/adr](./docs/adr/). Consulta el [registro de aclaraciones](./docs/sdd/registro-cambios.md) para conocer las correcciones recientes y sus fuentes. Las decisiones pendientes permanecen en [plan.md](./docs/sdd/plan.md).
 
-## Especificación frontend
-
-La especificación ampliada del frontend está en
-[docs/sdd/03-frontend.spec.md](./docs/sdd/03-frontend.spec.md). Define la
-arquitectura visual de Brezo Workspace, sus rutas, estados, roles, criterios de
-accesibilidad y contratos pendientes con backend.
-
-La primera fase aprobada para planificación es **GUI-only**: utiliza fixtures
-locales y no realiza llamadas al backend, ERP, RAG o MCP. Las operaciones de
-subida, consulta y compra deben distinguir siempre los datos de demostración de
-los resultados confirmados por el servidor.
-
 ## Iteraciones de esta rama
 
 - **V1 — Análisis y especificación:** inventario de materiales, requisitos, riesgos, arquitectura hexagonal, ADR y plan incremental. La implementación quedó pendiente de validación.
@@ -33,6 +21,5 @@ los resultados confirmados por el servidor.
 - **V4 — Flujo y sincronización:** [propuesta histórica de ramas, rutas y scripts](./docs/sdd/08-sincronizacion.spec.md); el flujo de ramas ha cambiado desde entonces.
 - **V4.1 — Scripts de sincronización:** los scripts documentados en esa iteración requieren revisión antes de volver a usarse, pues pueden apuntar a ramas retiradas o recuperar archivos fuera del alcance documental.
 - **Backend y RAG:** se actualizan las especificaciones de identidad y primer acceso, carga única de contratos y políticas, extracción de datos con referencias, almacenamiento local y persistencia de fragmentos en PostgreSQL/pgvector. El diseño mantiene embeddings y LLM tras puertos configurables, y una cuenta responsable administra la subida. Véanse [backend](./docs/sdd/02-backend.spec.md), [RAG](./docs/sdd/04-rag.spec.md) y la [propuesta de modelos e ingesta](./docs/sdd/propuesta-modelos-ingesta.md).
-- **V5 — Especificación frontend:** se amplió `03-frontend.spec.md` con el alcance GUI-only, el mapa de navegación, la arquitectura React, la estrategia de estado, las dependencias evaluadas, los criterios de aceptación y la integración backend futura.
 
 Este resumen documenta el trabajo de esta rama. La implementación de backend y RAG es parcial: siguen pendientes los permisos de indexación, el proveedor LLM y las pruebas integradas.
