@@ -2,7 +2,7 @@
 
 ## Versiones de desarrollo
 
-Para el backend se fija Python 3.12.3 y `fastapi[standard]==0.162.0` por petición del responsable; la base MCP utiliza `mcp==2.3.0`. Las dependencias directas se declaran en `backend/requirements.txt`; Python se selecciona mediante `backend/.python-version` porque no es una dependencia instalable de pip. El bloqueo transitivo se genera para la plataforma de desarrollo antes de instalar; su portabilidad debe verificarse en otras plataformas.
+Para el backend se fija Python 3.12.3 y `fastapi[standard]==0.162.0` por petición del responsable. Las dependencias directas se declaran en `backend/requirements.txt`; Python se selecciona mediante `backend/.python-version` porque no es una dependencia instalable de pip. El bloqueo transitivo se genera para la plataforma de desarrollo antes de instalar; su portabilidad debe verificarse en otras plataformas.
 
 ## Decisión de forma
 
@@ -36,18 +36,14 @@ backend/
     adapters/inbound/{rest,schemas}/
     adapters/outbound/{persistence,erp,llm,rag}/
     security/  config.py  main.py
+  rag/  # biblioteca RAG integrada en el mismo proceso
   brezo_mcp/  # adaptador MCP integrado en el mismo proceso
-  rag/  # run.py, config.py, requirements.txt y paquete rag/ anidado
   migrations/  tests/  pyproject.toml  Dockerfile
 ```
 
 `security/` implementa autenticación y mecanismos técnicos; las decisiones de autorización pertenecen a Application. Los esquemas REST no son entidades de dominio. `adapters/outbound/rag/` conecta puertos con la biblioteca `backend/rag/`, sin copiar algoritmos. El árbol es conceptual; subdividir solo cuando exista código que lo justifique.
 
 `backend/rag/` se integra en la misma aplicación que `backend/app/`. Application coordina los casos de uso de ingesta, indexación y recuperación; el adaptador PostgreSQL/pgvector del backend implementa la persistencia y recuperación vectorial. La biblioteca RAG recibe dependencias sin importar implementaciones del backend y no decide RBAC ni confidencialidad. La rama `backend` desarrolla ambos; la rama `rag` conserva el código original como referencia. Véanse [RAG](04-rag.spec.md) y [ADR-0007](../adr/0007-ubicacion-rag.md).
-
-**Estado observado en `backend` (`d713971`):** FastAPI, umbrales de aprobación y una base de autenticación y persistencia; MCP montado pero bloqueado, y adaptadores RAG parciales. La integración ERP, primer acceso, subida, asistente y RAG de extremo a extremo siguen pendientes. La base técnica no cierra las decisiones pendientes.
-
-**Desarrollo posterior:** en la rama local `feat/backend-identidad-rag` se han preparado primer acceso, subida e indexación, el adaptador Anthropic y la ruta autenticada del asistente. Estos cambios de código todavía no están integrados en `main`; la conexión real con Anthropic y las decisiones de retención permanecen pendientes.
 
 ## Puertos de Application
 
@@ -82,13 +78,13 @@ El contenido de C-06 Anexo III no puede alterar este flujo: no es una fuente aut
 
 Rutas propuestas, sujetas a diseño de contratos: sesión autenticada; consulta de proveedores; listar/detallar/importar contratos; consulta asistente; evaluar/crear/listar/detallar solicitudes y aprobar/rechazar. Las rutas son adaptadores finos y no permiten asignar estados arbitrarios. Sus esquemas, paginación y errores quedan por acordar; no constituyen requisitos originales nuevos. BR-04–08 y contrato ERP están en [sistema](00-system.spec.md).
 
-En la rama de desarrollo se prepara la consulta del asistente mediante `POST /api/v1/asistente/preguntar`, con una pregunta y sesión autenticada cuyo primer acceso esté completado. Application recupera un máximo de cinco fragmentos filtrados por el rol del actor, llama al proveedor configurado solo si hay evidencia, y guarda pregunta, respuesta y correo autenticado. La respuesta incluye el identificador de conversación; las referencias documentales aparecen en el texto generado. El campo `citas` de la conversación conserva la evidencia autorizada enviada al modelo como fuentes consultadas, que puede ser un conjunto más amplio que las citas finales. No se aceptan rol, correo ni contexto documental del cliente como autoridad.
+La consulta del asistente se expone mediante `POST /api/v1/asistente/preguntar`, con una pregunta y sesión autenticada cuyo primer acceso esté completado. Application recupera un máximo de cinco fragmentos filtrados por el rol del actor, llama al proveedor configurado solo si hay evidencia, y guarda pregunta, respuesta y correo autenticado. La respuesta incluye el identificador de conversación; las referencias documentales aparecen en el texto generado. El campo `citas` de la conversación conserva la evidencia autorizada enviada al modelo como fuentes consultadas, que puede ser un conjunto más amplio que las citas finales. No se aceptan rol, correo ni contexto documental del cliente como autoridad.
 
 ## Propuesta de conexión e identidad para la demo (AUTH-01)
 
-Propuesta para demo: autenticar cuentas locales en PostgreSQL, vinculadas por `empleado_id` al ERP, sin consultar el ERP durante el inicio de sesión. La caída del ERP no impide autenticar una cuenta local existente si PostgreSQL está disponible; las operaciones que necesitan ERP informan de su indisponibilidad. Esta opción es para la demo y no aprueba su uso en producción. Véanse [seguridad](06-security.spec.md), [modelo de datos](05-database.spec.md) y [ADR-0009](../adr/0009-identidad-local-demo.md).
+Decisión para demo: autenticar cuentas locales en PostgreSQL, vinculadas por `empleado_id` al ERP, sin consultar el ERP durante el inicio de sesión. La caída del ERP no impide autenticar una cuenta local existente si PostgreSQL está disponible; las operaciones que necesitan ERP informan de su indisponibilidad. Esta opción es para la demo y no aprueba su uso en producción. Véanse [seguridad](06-security.spec.md), [modelo de datos](05-database.spec.md) y [ADR-0008](../adr/0008-identidad-local-demo.md).
 
-La configuración de PostgreSQL procede de `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` y `POSTGRES_PORT`. En desarrollo puede cargarse desde `.env` local excluido de Git; los ejemplos versionados no contienen secretos. La composición gestiona la conexión o pool y su cierre; los adaptadores de persistencia obtienen sesiones o conexiones de forma controlada, sin introducir infraestructura en Domain. SQLAlchemy y psycopg se seleccionaron para la base; la herramienta de migraciones sigue pendiente (DEC-09).
+La configuración de PostgreSQL procede de `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST` y `POSTGRES_PORT`. En desarrollo puede cargarse desde `.env` local excluido de Git; los ejemplos versionados no contienen secretos. La composición gestiona la conexión o pool y su cierre; los adaptadores de persistencia obtienen sesiones o conexiones de forma controlada, sin introducir infraestructura en Domain. La biblioteca, las migraciones y la gestión concreta de sesiones DB quedan pendientes (DEC-09).
 
 Un comando demo separado de migraciones y arranque crea cuentas a partir de los usuarios suministrados, sin modificar el kit. Antes de crear cada una de las cuatro cuentas del ERP consulta `GET /empleados/{empleado_id}` mediante el puerto y adaptador ERP REST con `X-API-Key`. Por decisión del responsable, se añade una quinta cuenta local de administración, `responsable@brezo.com`, con ID reservado `E-05` y rol `responsable`; no representa un empleado ERP y no requiere esa validación. Si un empleado ERP no existe o no se puede validar, no crea esa cuenta y comunica el resultado. El proceso es repetible: no duplica cuentas ni restablece contraseñas existentes inadvertidamente. Las cuentas demo tienen contraseña inicial común, solo para desarrollo, almacenada mediante hash con sal. En el primer acceso deben cambiarla antes de utilizar operaciones ordinarias; no se imponen requisitos adicionales de longitud o complejidad. No se restablecen contraseñas en importaciones posteriores.
 
