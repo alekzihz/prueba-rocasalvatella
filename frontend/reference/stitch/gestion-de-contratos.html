@@ -1,0 +1,440 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de contratos — Brezo Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#171D1B',
+        'on-background': '#F1F3EE',
+        'surface': '#222B27',
+        'on-surface': '#F1F3EE',
+        'surface-elevated': '#2C3631',
+        'on-surface-elevated': '#F1F3EE',
+        'surface-hover': '#323D37',
+        'border': '#39443E',
+        'border-subtle': '#2D3732',
+        'text-primary': '#F1F3EE',
+        'text-secondary': '#A4ADA7',
+        'text-muted': '#959F99',
+        'primary': '#A4B5A0',
+        'on-primary': '#171D1B',
+        'primary-hover': '#B4C4B0',
+        'primary-muted': '#2A352E',
+        'on-primary-muted': '#A4B5A0',
+        'secondary': '#708B79',
+        'on-secondary': '#171D1B',
+        'ai-accent': '#B2A0B7',
+        'on-ai-accent': '#171D1B',
+        'ai-surface': '#29262E',
+        'on-ai-surface': '#F1F3EE',
+        'ai-border': '#3F3A47',
+        'success': '#86B59A',
+        'on-success': '#171D1B',
+        'success-surface': '#1E2C25',
+        'warning': '#D4B477',
+        'on-warning': '#171D1B',
+        'warning-surface': '#2E281D',
+        'error': '#CE8D8D',
+        'on-error': '#171D1B',
+        'error-surface': '#2E2020',
+        'info': '#8FA9C5',
+        'on-info': '#171D1B',
+        'info-surface': '#1F2832',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'interactive': '150ms',
+        'panel-transition': '220ms',
+      },
+      transitionDelay: {
+        'interactive': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'interactive': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    .sidebar-collapsed { width: 68px !important; }
+    .sidebar-collapsed .nav-label,
+    .sidebar-collapsed .brand-text,
+    .sidebar-collapsed .sidebar-footer-text { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Collapsible Left Sidebar -->
+    <aside id="sidebar" class="w-60 shrink-0 min-h-[1024px] bg-surface border-r border-border flex flex-col justify-between transition-[width] duration-panel-transition ease-panel-transition" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-14 px-md border-b border-border flex items-center justify-between gap-sm">
+          <a href="../dashboard/ControlOperativo.html" class="flex items-center gap-sm min-w-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" class="shrink-0" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="7" fill="#2C3631" stroke="#39443E" stroke-width="1.5"></rect>
+              <path d="M8 9H15.5C17.433 9 19 10.567 19 12.5C19 13.7 18.4 14.75 17.5 15.35C18.65 15.95 19.5 17.1 19.5 18.5C19.5 20.433 17.933 22 16 22H8V9Z" stroke="#A4B5A0" stroke-width="1.6" stroke-linejoin="round"></path>
+              <path d="M8 15.5H16" stroke="#708B79" stroke-width="1.6"></path>
+            </svg>
+            <div class="brand-text flex flex-col min-w-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary truncate">Brezo Workspace</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted truncate">Brezo Logística S.A.</span>
+            </div>
+          </a>
+          <button id="sidebar-toggle" type="button" aria-label="Contraer menú lateral" class="p-1.5 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors duration-interactive">
+            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <nav aria-label="Navegación principal" class="p-sm flex flex-col gap-xs mt-sm">
+          <a href="../dashboard/ControlOperativo.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated/60 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Inicio</span>
+          </a>
+          <a href="../contracts/GestionContratos.html" aria-current="page" class="flex items-center gap-sm px-3 py-2 rounded bg-surface-elevated text-text-primary border border-border transition-colors duration-interactive">
+            <i data-lucide="file-text" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Contratos</span>
+          </a>
+          <a href="../purchasing-policy/PoliticaCompras.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated/60 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Política de compras</span>
+          </a>
+          <a href="../ai-assistant-query/AsistenteConsultar.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-ai-surface/70 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="sparkles" class="w-4 h-4 text-ai-accent shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Asistente IA</span>
+          </a>
+          <a href="../purchase-requests/SolicitudesCompra.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated/60 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Solicitudes</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-md border-t border-border-subtle">
+        <p data-design-text-token="mono-sm" class="sidebar-footer-text font-mono text-mono-sm text-text-muted">ERP · Conectado</p>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Navigation Bar -->
+      <header class="h-14 bg-surface border-b border-border px-lg flex items-center justify-between gap-md shrink-0">
+        <nav aria-label="Ruta de navegación" class="flex items-center gap-sm text-body-sm">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Brezo Workspace</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-text-muted" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Gestión de contratos</span>
+        </nav>
+
+        <div class="flex items-center gap-md">
+          <div class="flex items-center gap-sm">
+            <div class="text-right hidden sm:block">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-text-primary">Elena Navarro</p>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">elena.navarro@brezo-logistica.es</p>
+            </div>
+            <span data-component-id="badge-role" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded bg-primary-muted text-on-primary-muted border border-primary/30">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Comprador</span>
+            </span>
+          </div>
+          <div class="h-5 w-px bg-border" aria-hidden="true"></div>
+          <a href="../login/Login.html" class="inline-flex items-center gap-xs px-2.5 py-1.5 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors duration-interactive" title="Cerrar sesión">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md hidden md:inline">Cerrar sesión</span>
+          </a>
+        </div>
+      </header>
+
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-lg max-w-7xl w-full mx-auto">
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Gestión de contratos</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+              Repositorio contractual autorizado con extracción automática de cláusulas mediante Brezo Intelligence.
+            </p>
+          </div>
+          <button id="btn-upload-trigger" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-interactive">
+            <i data-lucide="upload" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Subir PDF</span>
+          </button>
+        </div>
+
+        <!-- Drag-and-drop Upload Area & Processing States -->
+        <section aria-label="Carga de documentos PDF" class="bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+          <div id="dropzone" class="border border-dashed border-border rounded-lg p-lg bg-background/50 flex flex-col sm:flex-row items-center justify-between gap-md hover:border-primary/60 transition-colors duration-interactive cursor-pointer">
+            <div class="flex items-center gap-md">
+              <div class="w-11 h-11 rounded bg-surface-elevated border border-border flex items-center justify-center shrink-0">
+                <i data-lucide="file-up" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <p data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Arrastra un contrato en PDF aquí o haz clic para seleccionarlo</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Formato admitido: PDF hasta 25 MB · Extracción automática de 8 campos clave</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted mr-1">Simular estado:</span>
+              <button type="button" data-upload-state="progress" class="px-2.5 py-1 rounded text-label-sm bg-surface-elevated border border-border text-text-secondary hover:text-text-primary">Progreso</button>
+              <button type="button" data-upload-state="success" class="px-2.5 py-1 rounded text-label-sm bg-surface-elevated border border-border text-text-secondary hover:text-success">Éxito</button>
+              <button type="button" data-upload-state="error" class="px-2.5 py-1 rounded text-label-sm bg-surface-elevated border border-border text-text-secondary hover:text-error">Error</button>
+            </div>
+          </div>
+
+          <!-- Upload Progress & Processing Status Bar -->
+          <div id="upload-status-panel" class="grid grid-cols-1 md:grid-cols-2 gap-md">
+            <!-- Processing / Progress item -->
+            <div id="state-progress" class="bg-surface-elevated border border-border rounded p-md flex flex-col gap-sm">
+              <div class="flex items-center justify-between gap-sm">
+                <div class="flex items-center gap-sm min-w-0">
+                  <i data-lucide="loader-2" class="w-4 h-4 text-ai-accent animate-spin shrink-0" aria-hidden="true"></i>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary truncate">Anexo_Mantenimiento_Flota_2027.pdf</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ai-accent tabular-nums">68%</span>
+              </div>
+              <div class="w-full h-1.5 bg-background rounded-full overflow-hidden">
+                <div class="h-full bg-ai-accent rounded-full w-2/3 transition-all duration-panel-transition"></div>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Procesando OCR y extrayendo cláusulas económicas con Brezo Intelligence...</p>
+            </div>
+
+            <!-- Extraction Error item -->
+            <div id="state-error" class="bg-error-surface border border-error/40 rounded p-md flex items-start justify-between gap-sm">
+              <div class="flex items-start gap-sm min-w-0">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-error shrink-0 mt-0.5" aria-hidden="true"></i>
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-primary truncate">Contrato_Operador_Portuario_Escaneado.pdf</span>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-error">Error de extracción: página 4 ilegible. Requiere revisión manual.</p>
+                </div>
+              </div>
+              <a href="../contract-detail/DetalleContrato.html" class="px-2.5 py-1 rounded bg-surface text-text-primary border border-border text-label-sm shrink-0 hover:bg-surface-elevated">Revisar</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Searchable Contract Table + Quick Detail Panel -->
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-lg items-start">
+          <!-- Searchable Table (2 cols) -->
+          <div class="xl:col-span-2 flex flex-col gap-md">
+            <div class="flex flex-wrap items-center justify-between gap-md">
+              <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex-1 min-w-[260px] relative flex items-center">
+                <span aria-hidden="true" class="absolute left-3 text-text-muted pointer-events-none flex items-center">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input id="contract-search" type="search" placeholder="Buscar por proveedor, CIF o identificador de contrato..." class="w-full rounded bg-surface border border-border pl-9 pr-md py-sm text-body-md text-text-primary placeholder:text-text-muted focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+              </label>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">Mostrando 4 de 128 contratos</span>
+            </div>
+
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-surface border border-border rounded-lg overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-elevated border-b border-border">
+                    <tr>
+                      <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Código</span></th>
+                      <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Proveedor</span></th>
+                      <th scope="col" class="px-md py-3 text-right"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Importe anual</span></th>
+                      <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Extracción IA</span></th>
+                      <th scope="col" class="px-md py-3 text-right"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Acción</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="contracts-tbody" class="divide-y divide-border-subtle">
+                    <tr class="bg-surface-elevated/40 hover:bg-surface-elevated transition-colors duration-interactive cursor-pointer">
+                      <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">CTR-2026-041</span></td>
+                      <td class="px-md py-3">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Transportes Ibéricos Norte S.L.</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">CIF: B-84920145</span>
+                        </div>
+                      </td>
+                      <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">142.500,00 €</span></td>
+                      <td class="px-md py-3">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-success-surface text-success border border-success/30">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Completa</span>
+                        </span>
+                      </td>
+                      <td class="px-md py-3 text-right">
+                        <a href="../contract-detail/DetalleContrato.html" class="text-label-md text-primary hover:underline">Abrir ficha</a>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                      <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">CTR-2026-039</span></td>
+                      <td class="px-md py-3">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Sistemas SGA Iberia S.A.</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">CIF: A-28410932</span>
+                        </div>
+                      </td>
+                      <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">86.400,00 €</span></td>
+                      <td class="px-md py-3">
+                        <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-warning-surface text-warning border border-warning/30">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Incompleto</span>
+                        </span>
+                      </td>
+                      <td class="px-md py-3 text-right">
+                        <a href="../contract-detail/DetalleContrato.html" class="text-label-md text-primary hover:underline">Abrir ficha</a>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                      <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">CTR-2026-034</span></td>
+                      <td class="px-md py-3">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Operador Portuario Algeciras</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">CIF: B-11938201</span>
+                        </div>
+                      </td>
+                      <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-muted tabular-nums">—</span></td>
+                      <td class="px-md py-3">
+                        <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-error-surface text-error border border-error/30">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Error OCR</span>
+                        </span>
+                      </td>
+                      <td class="px-md py-3 text-right">
+                        <a href="../contract-detail/DetalleContrato.html" class="text-label-md text-error hover:underline">Revisar</a>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                      <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">CTR-2025-118</span></td>
+                      <td class="px-md py-3">
+                        <div class="flex flex-col">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Frío Industrial Aragón S.L.</span>
+                          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">CIF: B-50392814</span>
+                        </div>
+                      </td>
+                      <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">54.000,00 €</span></td>
+                      <td class="px-md py-3">
+                        <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-success-surface text-success border border-success/30">
+                          <span data-design-text-token="label-md" class="font-label text-label-md">Completa</span>
+                        </span>
+                      </td>
+                      <td class="px-md py-3 text-right">
+                        <a href="../contract-detail/DetalleContrato.html" class="text-label-md text-primary hover:underline">Abrir ficha</a>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contract Detail Panel (Selected Contract Summary) -->
+          <aside aria-label="Panel de detalle de contrato" class="bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+            <header class="flex items-start justify-between gap-sm pb-md border-b border-border-subtle">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">CTR-2026-041</span>
+                <h2 data-design-text-token="body-md" class="font-body text-body-md font-medium text-text-primary">Transportes Ibéricos Norte S.L.</h2>
+              </div>
+              <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-success-surface text-success border border-success/30 shrink-0"><span data-design-text-token="label-md" class="font-label text-label-md">Vigente</span></span>
+            </header>
+
+            <dl class="flex flex-col gap-sm text-body-sm">
+              <div class="flex justify-between gap-sm py-1 border-b border-border-subtle">
+                <dt class="text-text-secondary">CIF</dt>
+                <dd class="font-mono text-mono-sm text-text-primary">B-84920145</dd>
+              </div>
+              <div class="flex flex-col gap-xs py-1 border-b border-border-subtle">
+                <dt class="text-text-secondary">Objeto del contrato</dt>
+                <dd class="text-text-primary">Transporte capilar de última milla en zona norte y País Vasco</dd>
+              </div>
+              <div class="flex justify-between gap-sm py-1 border-b border-border-subtle">
+                <dt class="text-text-secondary">Importe anual sin IVA</dt>
+                <dd class="font-mono text-mono-sm text-text-primary tabular-nums">142.500,00 €</dd>
+              </div>
+              <div class="flex justify-between gap-sm py-1 border-b border-border-subtle">
+                <dt class="text-text-secondary">Fecha de inicio</dt>
+                <dd class="font-mono text-mono-sm text-text-primary tabular-nums">01/03/2026</dd>
+              </div>
+              <div class="flex justify-between gap-sm py-1 border-b border-border-subtle">
+                <dt class="text-text-secondary">Fecha de fin</dt>
+                <dd class="font-mono text-mono-sm text-text-primary tabular-nums">28/02/2027</dd>
+              </div>
+              <div class="flex justify-between gap-sm py-1 border-b border-border-subtle">
+                <dt class="text-text-secondary">Renovación automática</dt>
+                <dd class="text-text-primary">Sí (preaviso 60 días)</dd>
+              </div>
+              <div class="flex flex-col gap-xs py-1">
+                <dt class="text-text-secondary">Penalizaciones</dt>
+                <dd class="text-text-primary">2% mensual por incumplimiento de SLA de entrega (&lt;97%)</dd>
+              </div>
+            </dl>
+
+            <footer class="pt-sm flex flex-col gap-sm">
+              <a href="../contract-detail/DetalleContrato.html" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-interactive">
+                <i data-lucide="split-square-horizontal" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Abrir vista dividida con PDF</span>
+              </a>
+              <a href="../ai-assistant-query/AsistenteConsultar.html" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-ai-surface text-ai-accent border border-ai-border hover:border-ai-accent transition-colors duration-interactive">
+                <i data-lucide="sparkles" class="w-4 h-4" aria-hidden="true"></i>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Consultar cláusulas a IA</span>
+              </a>
+            </footer>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      document.getElementById('sidebar-toggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.toggle('sidebar-collapsed');
+      });
+
+      const searchInput = document.getElementById('contract-search');
+      const rows = document.querySelectorAll('#contracts-tbody tr');
+      searchInput.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase();
+        rows.forEach(r => {
+          r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+    });
+  </script>
+
+
+</body></html>
