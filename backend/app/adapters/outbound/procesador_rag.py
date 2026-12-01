@@ -1,21 +1,13 @@
 """Adaptación del lector y fragmentador RAG a los puertos de aplicación."""
 
-from sentence_transformers import SentenceTransformer
-
-from app.application.rag import Fragmento, MODELO
+from app.application.rag import Fragmento, GeneradorEmbeddings
 from rag.rag.chunking import chunk_text
-from rag.rag.loaders import load_pdf_bytes
+from app.adapters.outbound.validar_pdf import extraer_pdf_aislado as load_pdf_bytes
 
 
 class ProcesadorRAG:
-    def __init__(self, modelo: SentenceTransformer | None = None) -> None:
-        self._modelo = modelo
-
-    def _codificar(self, textos: list[str]) -> list[tuple[float, ...]]:
-        if self._modelo is None:
-            self._modelo = SentenceTransformer(MODELO)
-        return [tuple(float(v) for v in vector) for vector in
-                self._modelo.encode(textos, normalize_embeddings=True)]
+    def __init__(self, embeddings: GeneradorEmbeddings) -> None:
+        self._embeddings = embeddings
 
     def procesar(self, contenido: bytes) -> list[Fragmento]:
         partes: list[tuple[int, int, str]] = []
@@ -28,11 +20,14 @@ class ProcesadorRAG:
                 posicion += 1
         if not partes:
             return []
-        vectores = self._codificar([texto for _, _, texto in partes])
+        vectores = self._embeddings.generar([texto for _, _, texto in partes])
         if len(vectores) != len(partes):
             raise ValueError("La cantidad de embeddings no coincide con los fragmentos")
         return [Fragmento(pagina, posicion, texto, vector)
                 for (pagina, posicion, texto), vector in zip(partes, vectores, strict=True)]
 
     def vectorizar_consulta(self, consulta: str) -> tuple[float, ...]:
-        return self._codificar([consulta])[0]
+        vectores = self._embeddings.generar([consulta])
+        if len(vectores) != 1:
+            raise ValueError("El modelo no devolvió un vector para la consulta")
+        return vectores[0]

@@ -13,7 +13,7 @@ class AlmacenLocalRAG:
     def guardar(self, contenido: bytes, tipo: str, huella: str) -> str:
         if tipo not in {"contrato", "politica"} or sha256(contenido).hexdigest() != huella:
             raise ValueError("Tipo o hash no válido")
-        carpeta = self._directorio / ("contratos" if tipo == "contrato" else "politica")
+        carpeta = self._directorio / ("contratos" if tipo == "contrato" else "politicas")
         carpeta.mkdir(parents=True, exist_ok=True, mode=0o700)
         if carpeta.is_symlink() or carpeta.resolve().parent != self._directorio:
             raise ValueError("Directorio de almacenamiento no válido")
@@ -32,3 +32,17 @@ class AlmacenLocalRAG:
             if temporal is not None:
                 temporal.unlink(missing_ok=True)
         return f"{carpeta.name}/{huella}.pdf"
+
+    def leer(self, ruta: str, huella: str) -> bytes:
+        relativo = Path(ruta)
+        if (relativo.is_absolute() or len(relativo.parts) != 2
+                or relativo.parts[0] not in {"contratos", "politicas"}
+                or relativo.name != f"{huella}.pdf"):
+            raise ValueError("Ruta de documento no válida")
+        archivo = self._directorio / relativo
+        if archivo.is_symlink() or archivo.parent.is_symlink() or archivo.resolve().parent.parent != self._directorio:
+            raise ValueError("Ruta de documento no válida")
+        contenido = archivo.read_bytes()
+        if sha256(contenido).hexdigest() != huella:
+            raise ValueError("El documento no coincide con su huella")
+        return contenido

@@ -6,11 +6,6 @@ from math import isfinite
 from typing import Protocol
 
 
-MODELO = "paraphrase-multilingual-MiniLM-L12-v2"
-VERSION_PIPELINE = "caracteres-800-100-v1"
-DIMENSION = 384
-
-
 @dataclass(frozen=True)
 class Actor:
     empleado_id: str
@@ -45,6 +40,10 @@ class ProcesadorDocumental(Protocol):
     def vectorizar_consulta(self, consulta: str) -> tuple[float, ...]: ...
 
 
+class GeneradorEmbeddings(Protocol):
+    def generar(self, textos: list[str]) -> list[tuple[float, ...]]: ...
+
+
 class AlmacenArchivos(Protocol):
     def guardar(self, contenido: bytes, tipo: str, huella: str) -> str: ...
 
@@ -56,15 +55,18 @@ class RepositorioRAG(Protocol):
     def buscar(self, *, vector: tuple[float, ...], rol: str, limite: int) -> list[Resultado]: ...
 
 
-def validar_vector(vector: tuple[float, ...]) -> None:
-    if (len(vector) != DIMENSION or not all(isfinite(valor) for valor in vector)
+def validar_vector(vector: tuple[float, ...], dimension: int) -> None:
+    if (len(vector) != dimension or not all(isfinite(valor) for valor in vector)
             or not any(valor != 0 for valor in vector)):
-        raise ValueError("El vector debe contener 384 valores finitos y no ser nulo")
+        raise ValueError("El vector tiene dimensión incorrecta o valores no válidos")
 
 
 class ServicioRAG:
     def __init__(self, autorizador: AutorizadorIngesta, procesador: ProcesadorDocumental,
-                 archivos: AlmacenArchivos, repositorio: RepositorioRAG) -> None:
+                 archivos: AlmacenArchivos, repositorio: RepositorioRAG, *, dimension: int) -> None:
+        if dimension < 1:
+            raise ValueError("La dimensión debe ser positiva")
+        self._dimension = dimension
         self._autorizador = autorizador
         self._procesador = procesador
         self._archivos = archivos
@@ -74,7 +76,7 @@ class ServicioRAG:
         if tipo not in {"contrato", "politica"}:
             raise ValueError("Tipo de documento no permitido")
         self._autorizador.autorizar(actor, tipo)
-        if not actor.empleado_id or actor.rol not in {"solicitante", "comprador", "legal"}:
+        if not actor.empleado_id or actor.rol not in {"solicitante", "comprador", "legal", "responsable"}:
             raise PermissionError("Actor no válido")
         if not isinstance(contenido, bytes) or not contenido.startswith(b"%PDF-"):
             raise ValueError("El archivo debe ser un PDF")
@@ -88,17 +90,17 @@ class ServicioRAG:
         for fragmento in fragmentos:
             if fragmento.pagina < 1 or fragmento.posicion < 0 or not fragmento.texto.strip():
                 raise ValueError("Fragmento no válido")
-            validar_vector(fragmento.vector)
+            validar_vector(fragmento.vector, self._dimension)
         huella = sha256(contenido).hexdigest()
         ruta = self._archivos.guardar(contenido, tipo, huella)
         return self._repositorio.guardar(actor=actor, tipo=tipo, nombre=nombre, huella=huella,
                                          ruta=ruta, fragmentos=fragmentos)
 
     def buscar(self, actor: Actor, *, consulta: str, limite: int = 5) -> list[Resultado]:
-        if not actor.empleado_id or actor.rol not in {"solicitante", "comprador", "legal"}:
+        if not actor.empleado_id or actor.rol not in {"solicitante", "comprador", "legal", "responsable"}:
             raise PermissionError("Actor no válido")
         if not consulta.strip() or not 1 <= limite <= 50:
             raise ValueError("Consulta o límite no válido")
         vector = self._procesador.vectorizar_consulta(consulta)
-        validar_vector(vector)
+        validar_vector(vector, self._dimension)
         return self._repositorio.buscar(vector=vector, rol=actor.rol, limite=limite)

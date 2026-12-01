@@ -1,0 +1,108 @@
+"""Pruebas de carga e indexación sin PostgreSQL ni modelos externos."""
+
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+
+from app.adapters.inbound.rest.routers.documentos import obtener_rag
+from app.adapters.outbound.archivos_rag import AlmacenLocalRAG
+from app.adapters.outbound.autorizacion_documentos import ResponsableCompras
+from app.adapters.outbound.validar_pdf import ValidarPDF
+from app.application.documentos import DocumentoAlmacenado, ServicioDocumentos
+from app.composicion_documentos import crear_servicio_documentos
+from app.main import crear_aplicacion
+from app.security.auth import actor_actual, actor_habilitado
+
+
+class RepositorioFalso:
+    def __init__(self):
+        self.documentos = {}
+
+    def guardar(self, actor, tipo, nombre, huella, ruta):
+        documento = self.documentos.get(huella)
+        if documento is None:
+            documento = DocumentoAlmacenado(1, tipo, nombre, huella, ruta)
+            self.documentos[huella] = documento
+        return documento
+
+    def obtener(self, documento_id):
+        return next((d for d in self.documentos.values() if d.id == documento_id), None)
+
+
+class RagFalso:
+    def __init__(self):
+        self.llamadas = []
+
+    def ingestar(self, actor, **datos):
+        self.llamadas.append((actor, datos))
+        return 1
+
+
+class TestDocumentos(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.repo = RepositorioFalso()
+        self.servicio = ServicioDocumentos(ResponsableCompras(), ValidarPDF(),
+                                            AlmacenLocalRAG(Path(self.tmp.name)), self.repo)
+        self.rag = RagFalso()
+        self.actor = {"empleado_id": "EMP-1", "email": "responsable@brezo.com",
+                      "rol": "responsable", "primer_acceso": False}
+        self.app = crear_aplicacion()
+        self.app.dependency_overrides[crear_servicio_documentos] = lambda: self.servicio
+        self.app.dependency_overrides[actor_habilitado] = lambda: self.actor
+        self.app.dependency_overrides[obtener_rag] = lambda: self.rag
+        buffer = BytesIO()
+        pdf = PdfWriter()
+        pdf.add_blank_page(width=100, height=100)
+        pdf.write(buffer)
+        self.pdf = buffer.getvalue()
+
+    def test_subida_y_activacion_solo_responsable(self):
+        with TestClient(self.app) as cliente:
+            self.actor["email"] = "otro@brezo.com"
+            r = cliente.post('/api/v1/documentos', data={'tipo': 'politica'},
+                             files={'archivo': ('a.pdf', self.pdf, 'application/pdf')})
+            self.assertEqual(r.status_code, 403)
+            self.assertFalse(self.repo.documentos)
+            self.actor["email"] = "responsable@brezo.com"
+            for _ in range(2):
+                r = cliente.post('/api/v1/documentos', data={'tipo': 'politica'},
+                                 files={'archivo': ('a.pdf', self.pdf, 'application/pdf')})
+                self.assertEqual(r.status_code, 201)
+                self.assertEqual(r.json()['id'], 1)
+            self.assertEqual(len(self.repo.documentos), 1)
+            self.assertEqual(len(list((Path(self.tmp.name) / 'politicas').glob('*.pdf'))), 1)
+            self.actor["email"] = "otro@brezo.com"
+            self.assertEqual(cliente.post('/api/v1/documentos/1/indexar').status_code, 403)
+            self.assertEqual(self.rag.llamadas, [])
+            self.actor["email"] = "responsable@brezo.com"
+            self.assertEqual(cliente.post('/api/v1/documentos/1/indexar').json()['estado'], 'indexado')
+            self.assertEqual(len(self.rag.llamadas), 1)
+
+    def test_pdf_corrupto_no_se_guarda(self):
+        with TestClient(self.app) as cliente:
+            r = cliente.post('/api/v1/documentos', data={'tipo': 'contrato'},
+                             files={'archivo': ('a.pdf', b'%PDF-invalido', 'application/pdf')})
+            self.assertEqual(r.status_code, 422)
+            self.assertFalse(self.repo.documentos)
+
+    def test_primer_acceso_impide_la_subida(self):
+        del self.app.dependency_overrides[actor_habilitado]
+        self.actor["primer_acceso"] = True
+        self.app.dependency_overrides[actor_actual] = lambda: self.actor
+        with TestClient(self.app) as cliente:
+            r = cliente.post('/api/v1/documentos', data={'tipo': 'contrato'},
+                             files={'archivo': ('a.pdf', self.pdf, 'application/pdf')})
+            self.assertEqual(r.status_code, 403)
+            self.assertFalse(self.repo.documentos)
+
+    def test_solicitud_excesiva_se_rechaza_antes_de_guardar(self):
+        with TestClient(self.app) as cliente:
+            r = cliente.post('/api/v1/documentos', content=b'x' * (11 * 1024 * 1024))
+            self.assertEqual(r.status_code, 413)
+            self.assertFalse(self.repo.documentos)

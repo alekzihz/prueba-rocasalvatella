@@ -16,6 +16,7 @@ class Usuario(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     rol: Mapped[str] = mapped_column(String(40))
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    primer_acceso: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
 
 class Sesion(Base):
@@ -39,4 +40,5 @@ class Documento(Base):
     ruta: Mapped[str] = mapped_column(String(1024))
     empleado_id: Mapped[str] = mapped_column(ForeignKey("usuarios.empleado_id"))
     estado: Mapped[str] = mapped_column(String(30), default="cargado")
+    clasificacion: Mapped[str] = mapped_column(String(20), default="reservado", server_default="reservado")
     creado_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
