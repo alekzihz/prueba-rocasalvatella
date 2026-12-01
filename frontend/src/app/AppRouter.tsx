@@ -8,12 +8,13 @@ import { DashboardPage } from '../pages/DashboardPage'
 import { LoginPage } from '../pages/LoginPage'
 import { FirstAccessPage } from '../pages/FirstAccessPage'
 import { PolicyPage } from '../pages/PolicyPage'
+import { ProcurementAgentPage } from '../pages/ProcurementAgentPage'
 import { RequestsPage } from '../pages/RequestsPage'
 import { ContractUploadPage } from '../components/ContractUploadPage'
 import { useAuthStore } from '../stores/auth-store'
 
 export function AppRouter() {
-  return <Routes><Route element={<LoginRoute />} path="/login" /><Route element={<FirstAccessRoute />} path="/cambiar-password" /><Route element={<ProtectedRoutes />}><Route element={<AppShell />}><Route element={<DashboardPage />} index /><Route element={<ContractsPage />} path="contratos" /><Route element={<ContractUploadPage />} path="contratos/nuevo" /><Route element={<ContractDetailPage />} path="contratos/:contractId" /><Route element={<DocumentDetailPage />} path="documentos/:documentId" /><Route element={<PolicyPage />} path="politica-compras" /><Route element={<AssistantPage mode="consult" />} path="intelligence/consultar" /><Route element={<AssistantPage mode="manage" />} path="intelligence/gestionar" /><Route element={<RequestsPage />} path="solicitudes" /></Route></Route><Route element={<Navigate replace to="/" />} path="*" /></Routes>
+  return <Routes><Route element={<LoginRoute />} path="/login" /><Route element={<FirstAccessRoute />} path="/cambiar-password" /><Route element={<ProtectedRoutes />}><Route element={<AppShell />}><Route element={<DashboardPage />} index /><Route element={<ContractsPage />} path="contratos" /><Route element={<ContractUploadPage />} path="contratos/nuevo" /><Route element={<ContractDetailPage />} path="contratos/:contractId" /><Route element={<DocumentDetailPage />} path="documentos/:documentId" /><Route element={<PolicyPage />} path="politica-compras" /><Route element={<AssistantPage mode="consult" />} path="intelligence/consultar" /><Route element={<ProcurementAgentPage />} path="intelligence/gestionar" /><Route element={<RequestsPage />} path="solicitudes" /></Route></Route><Route element={<Navigate replace to="/" />} path="*" /></Routes>
 }
 
 function LoginRoute() {
@@ -43,7 +44,7 @@ function SessionRestoringPage() {
       <section aria-live="polite" className="login-card">
         <p className="eyebrow">Sesión</p>
         <h1>Comprobando sesión…</h1>
-        <p>Estamos validando tu sesión con el backend.</p>
+        <p>Estamos validando tu sesión con el servicio de acceso.</p>
       </section>
     </main>
   )

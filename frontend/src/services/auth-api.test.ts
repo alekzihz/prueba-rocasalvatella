@@ -5,7 +5,7 @@ describe('auth-api', () => {
     vi.restoreAllMocks()
   })
 
-  it('maps the backend login response', async () => {
+  it('maps the service login response', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ access_token: 'token-123', token_type: 'bearer', expires_in: 2700 }), {
         status: 200,
@@ -48,7 +48,7 @@ describe('auth-api', () => {
     })
   })
 
-  it('translates invalid credentials without exposing backend details', async () => {
+  it('translates invalid credentials without exposing service details', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 401 }))
 
     await expect(login('elena@example.com', 'wrong')).rejects.toMatchObject({ status: 401 })

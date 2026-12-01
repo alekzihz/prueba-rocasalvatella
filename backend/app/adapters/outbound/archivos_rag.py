@@ -26,10 +26,22 @@ class AlmacenLocalRAG:
     def guardar(self, contenido: bytes, tipo: str, huella: str) -> str:
         if tipo not in {"contrato", "politica"} or sha256(contenido).hexdigest() != huella:
             raise ValueError("Tipo o hash no válido")
-        carpeta = self._directorio / ("contratos" if tipo == "contrato" else "politicas")
-        self._asegurar_carpeta(carpeta)
-        if carpeta.resolve().parent != self._directorio:
-            raise ValueError("Directorio de almacenamiento no válido")
+        carpetas = {
+            "contrato": self._directorio / "contratos",
+            "politica": self._directorio / "politicas",
+        }
+        for carpeta in carpetas.values():
+            self._asegurar_carpeta(carpeta)
+            if carpeta.resolve().parent != self._directorio:
+                raise ValueError("Directorio de almacenamiento no válido")
+
+        for carpeta in carpetas.values():
+            destino = carpeta / f"{huella}.pdf"
+            if destino.is_symlink() or destino.exists():
+                self._validar_archivo(destino, huella)
+                return f"{carpeta.name}/{huella}.pdf"
+
+        carpeta = carpetas[tipo]
         destino = carpeta / f"{huella}.pdf"
         temporal = None
         try:
@@ -39,12 +51,33 @@ class AlmacenLocalRAG:
             try:
                 os.link(temporal, destino, follow_symlinks=False)
             except FileExistsError:
-                if destino.is_symlink() or not destino.is_file() or sha256(destino.read_bytes()).hexdigest() != huella:
-                    raise ValueError("El archivo existente no coincide con su hash")
+                self._validar_archivo(destino, huella)
         finally:
             if temporal is not None:
                 temporal.unlink(missing_ok=True)
         return f"{carpeta.name}/{huella}.pdf"
+
+    @staticmethod
+    def _validar_archivo(archivo: Path, huella: str) -> None:
+        if archivo.is_symlink() or not archivo.is_file() or sha256(archivo.read_bytes()).hexdigest() != huella:
+            raise ValueError("El archivo existente no coincide con su hash")
+
+    def existe(self, ruta: str, huella: str) -> bool:
+        relativo = Path(ruta)
+        if (relativo.is_absolute() or len(relativo.parts) != 2
+                or relativo.parts[0] not in {"contratos", "politicas"}
+                or relativo.name != f"{huella}.pdf"):
+            raise ValueError("Ruta de documento no válida")
+        archivo = self._directorio / relativo
+        if archivo.is_symlink() or archivo.parent.is_symlink() or archivo.resolve().parent.parent != self._directorio:
+            return False
+        if not archivo.is_file():
+            return False
+        try:
+            self._validar_archivo(archivo, huella)
+        except (OSError, ValueError):
+            return False
+        return True
 
     def leer(self, ruta: str, huella: str) -> bytes:
         relativo = Path(ruta)
@@ -66,11 +99,19 @@ class AlmacenLocalRAG:
                 or relativo.parts[0] not in {"contratos", "politicas"}
                 or relativo.name != f"{huella}.pdf"):
             raise ValueError("Ruta de documento no válida")
-        archivo = self._directorio / relativo
-        if archivo.is_symlink() or archivo.parent.is_symlink() or archivo.resolve().parent.parent != self._directorio:
+        registrado = self._directorio / relativo
+        if registrado.is_symlink() or registrado.parent.is_symlink() or registrado.resolve().parent.parent != self._directorio:
             raise ValueError("Ruta de documento no válida")
-        if not archivo.is_file():
+        if registrado.is_file():
+            self._validar_archivo(registrado, huella)
+        elif registrado.exists():
             raise FileNotFoundError("Documento no encontrado")
-        if sha256(archivo.read_bytes()).hexdigest() != huella:
-            raise ValueError("El documento no coincide con su huella")
-        archivo.unlink()
+
+        eliminados = 0
+        for nombre_carpeta in ("contratos", "politicas"):
+            candidato = self._directorio / nombre_carpeta / f"{huella}.pdf"
+            if not candidato.exists() and not candidato.is_symlink():
+                continue
+            self._validar_archivo(candidato, huella)
+            candidato.unlink()
+            eliminados += 1

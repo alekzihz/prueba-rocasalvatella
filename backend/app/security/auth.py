@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -43,7 +43,9 @@ def verify_password(password: str, encoded: str) -> bool:
         return False
 
 
-def actor_actual(credentials: Credentials, session: DbSession) -> dict[str, str | bool]:
+def actor_actual(
+    request: Request, credentials: Credentials, session: DbSession
+) -> dict[str, str | bool]:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Autenticación requerida")
     row = session.scalar(
@@ -56,6 +58,7 @@ def actor_actual(credentials: Credentials, session: DbSession) -> dict[str, str 
     user = session.get(Usuario, row.empleado_id) if row else None
     if row is None or user is None or not user.activo:
         raise HTTPException(status_code=401, detail="Sesión no válida o caducada")
+    request.state.actor_id = user.empleado_id
     return {"empleado_id": user.empleado_id, "email": user.email, "rol": user.rol,
             "primer_acceso": user.primer_acceso}
 

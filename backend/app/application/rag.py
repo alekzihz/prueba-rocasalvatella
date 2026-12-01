@@ -1,9 +1,11 @@
 """Contratos y casos de uso de ingesta y búsqueda documental."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from math import isfinite
 from typing import Protocol
+
+from app.domain.permisos import puede_consultar, puede_consultar_reservado
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,7 @@ class Resultado:
     pagina: int
     texto: str
     distancia: float
+    tipo: str = "contrato"
 
 
 class AutorizadorIngesta(Protocol):
@@ -91,10 +94,31 @@ class ServicioRAG:
                                          ruta=ruta, fragmentos=fragmentos)
 
     def buscar(self, actor: Actor, *, consulta: str, limite: int = 5) -> list[Resultado]:
-        if not actor.empleado_id or actor.rol not in {"solicitante", "comprador", "legal", "responsable"}:
+        if not actor.empleado_id or not puede_consultar(actor.rol):
             raise PermissionError("Actor no válido")
         if not consulta.strip() or not 1 <= limite <= 50:
             raise ValueError("Consulta o límite no válido")
         vector = self._procesador.vectorizar_consulta(consulta)
         validar_vector(vector, self._dimension)
-        return self._repositorio.buscar(vector=vector, rol=actor.rol, limite=limite)
+        resultados = self._repositorio.buscar(vector=vector, rol=actor.rol, limite=limite)
+        proyectados = [proyectar_resultado(actor.rol, resultado) for resultado in resultados]
+        return [resultado for resultado in proyectados if resultado.texto.strip()]
+
+
+def proyectar_resultado(rol: str, resultado: Resultado) -> Resultado:
+    """Oculta campos reservados antes de que el texto llegue al asistente."""
+    if puede_consultar_reservado(rol) or resultado.tipo != "contrato":
+        return resultado
+    return replace(resultado, texto=proyectar_texto_contrato(resultado.texto, rol))
+
+
+def proyectar_texto_contrato(texto: str, rol: str) -> str:
+    if puede_consultar_reservado(rol):
+        return texto
+    reservadas = (
+        "importe", "precio", "tarifa", "penaliz", "coste", "costo", "cuantía", "cuantia",
+        "eur", "€", "iva", "%",
+    )
+    lineas = [linea for linea in texto.splitlines()
+              if not any(palabra in linea.casefold() for palabra in reservadas)]
+    return "\n".join(lineas).strip()

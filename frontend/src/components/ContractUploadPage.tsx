@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { MAX_UPLOAD_SIZE_BYTES } from '../config'
 import { formatFileSize, validatePdfFile } from '../lib/file-validation'
 import { ContractApiError, uploadContract } from '../services/contracts-api'
@@ -6,7 +7,7 @@ import { useAuthStore } from '../stores/auth-store'
 import type { ContractUploadResult } from '../types/contracts'
 import { AlertIcon, FileTextIcon, UploadCloudIcon, XIcon } from './icons'
 
-type UploadErrorKind = 'validation' | 'authorization' | 'network' | 'backend'
+type UploadErrorKind = 'validation' | 'authorization' | 'network' | 'service' | 'duplicate'
 
 type UploadUiState =
   | { kind: 'idle' }
@@ -27,7 +28,7 @@ export function ContractUploadPage() {
   const canUpload = user?.role === 'responsable' && Boolean(accessToken)
 
   function selectFile(file: File | undefined) {
-    if (isBusy || !file) {
+    if (isBusy || !canUpload || !file) {
       return
     }
 
@@ -61,7 +62,7 @@ export function ContractUploadPage() {
         kind: 'error',
         file: state.file,
         errorKind: 'authorization',
-        message: 'Solo la cuenta responsable puede cargar documentos en el backend.',
+        message: 'Solo la cuenta responsable puede cargar documentos.',
       })
       return
     }
@@ -112,7 +113,7 @@ export function ContractUploadPage() {
         </div>
       </header>
 
-      <fieldset className="upload-type-selector" disabled={isBusy}>
+      <fieldset className="upload-type-selector" disabled={isBusy || !canUpload}>
         <legend>Tipo de documento</legend>
         <label className={documentType === 'contrato' ? 'upload-type-option upload-type-option-active' : 'upload-type-option'}>
           <input checked={documentType === 'contrato'} name="document-type" onChange={() => setDocumentType('contrato')} type="radio" />
@@ -126,7 +127,7 @@ export function ContractUploadPage() {
 
       <section
         aria-label={`Selección de ${documentType} PDF`}
-        className={`dropzone ${isBusy ? 'dropzone-disabled' : ''}`}
+        className={`dropzone ${isBusy || !canUpload ? 'dropzone-disabled' : ''}`}
         onDragOver={(event) => event.preventDefault()}
         onDrop={handleDrop}
       >
@@ -137,7 +138,7 @@ export function ContractUploadPage() {
         <p>Selecciona un documento PDF</p>
         <button
           className="button button-secondary"
-          disabled={isBusy}
+          disabled={isBusy || !canUpload}
           onClick={() => fileInputRef.current?.click()}
           type="button"
         >
@@ -146,7 +147,7 @@ export function ContractUploadPage() {
         <input
           accept="application/pdf,.pdf"
           className="visually-hidden"
-          disabled={isBusy}
+          disabled={isBusy || !canUpload}
           onChange={handleInputChange}
           ref={fileInputRef}
           type="file"
@@ -154,15 +155,22 @@ export function ContractUploadPage() {
       </section>
 
       {state.kind === 'error' ? (
-        <div aria-live="assertive" className={`feedback feedback-${state.errorKind}`} role="alert">
-          <AlertIcon size={20} />
-          <p>{state.message}</p>
-          {state.file ? (
-            <button aria-label="Quitar archivo" className="icon-button" onClick={reset} type="button">
-              <XIcon size={18} />
+        <>
+          <div aria-live="assertive" className={`feedback feedback-${state.errorKind}`} role="alert">
+            <AlertIcon size={20} />
+            <p>{state.message}</p>
+            {state.file && state.errorKind !== 'duplicate' ? (
+              <button aria-label="Quitar archivo" className="icon-button" onClick={reset} type="button">
+                <XIcon size={18} />
+              </button>
+            ) : null}
+          </div>
+          {state.errorKind === 'duplicate' ? (
+            <button className="button button-danger duplicate-reset-button" onClick={reset} type="button">
+              Subir otro documento
             </button>
           ) : null}
-        </div>
+        </>
       ) : null}
 
       {state.kind === 'selected' || state.kind === 'processing' ? (
@@ -180,7 +188,7 @@ export function ContractUploadPage() {
         <>
           <div aria-live="polite" className="feedback feedback-success" role="status">
             <AlertIcon size={20} />
-            <p>Documento almacenado por el backend. La extracción estructurada queda pendiente de su endpoint.</p>
+            <p>Documento almacenado. Abre el detalle del contrato para ejecutar o consultar su extracción estructurada.</p>
           </div>
           <section aria-label="Resultado de la carga" className="extraction-card upload-result-card">
             <p className="eyebrow">Resultado de la carga</p>
@@ -188,9 +196,10 @@ export function ContractUploadPage() {
             <dl className="detail-fields">
               <div><dt>ID documental</dt><dd className="mono">{state.result.documentId ?? 'No devuelto'}</dd></div>
               <div><dt>Tipo</dt><dd>{getDocumentTypeLabel(state.documentType)}</dd></div>
-              <div><dt>Extracción</dt><dd>Pendiente de endpoint backend</dd></div>
+              <div><dt>Extracción</dt><dd>Disponible desde el detalle del documento</dd></div>
             </dl>
           </section>
+          {state.result.documentId && Number.isInteger(Number(state.result.documentId)) ? <Link className="button button-secondary" to={`/documentos/${state.result.documentId}`}>Ver ficha y datos extraídos</Link> : null}
           <button className="button button-ghost reset-button" onClick={reset} type="button">
             Subir otro contrato
           </button>
@@ -212,8 +221,8 @@ function FileStatusCard({
   const isSelected = state.kind === 'selected'
   const isProcessing = state.kind === 'processing'
   const statusText = isSelected
-    ? 'Listo para enviar al backend'
-    : `Subiendo al backend… ${state.progress}%`
+    ? 'Listo para enviar'
+    : `Subiendo… ${state.progress}%`
 
   return (
     <section aria-live="polite" aria-label="Estado del archivo" className="file-status-card">
@@ -235,7 +244,7 @@ function FileStatusCard({
       ) : null}
       {isSelected ? (
         <button className="button button-primary process-button" onClick={onUpload} type="button">
-          <span>Subir al backend</span>
+          <span>Subir documento</span>
         </button>
       ) : null}
     </section>
@@ -243,14 +252,15 @@ function FileStatusCard({
 }
 
 function getUploadErrorKind(error: unknown): UploadErrorKind {
+  if (error instanceof ContractApiError && error.status === 422) return 'duplicate'
   if (error instanceof ContractApiError && error.kind === 'network') return 'network'
   if (error instanceof ContractApiError && (error.status === 401 || error.status === 403)) return 'authorization'
-  return 'backend'
+  return 'service'
 }
 
 function getUploadErrorMessage(error: unknown): string {
   if (!(error instanceof ContractApiError)) return 'No se pudo cargar el documento.'
-  if (error.kind === 'network') return 'No se pudo conectar con el backend. Comprueba que la API esté en ejecución.'
+  if (error.kind === 'network') return 'No se pudo conectar con el servicio. Comprueba que la API esté en ejecución.'
   if (error.status === 401) return 'La sesión ha caducado. Inicia sesión de nuevo.'
   if (error.status === 403) return 'La cuenta autenticada no tiene permisos para cargar documentos.'
   return error.message

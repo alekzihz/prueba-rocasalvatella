@@ -10,6 +10,16 @@ export const CONTRACT_UPLOAD_ENDPOINT =
   import.meta.env.VITE_CONTRACT_UPLOAD_ENDPOINT?.trim() || '/api/v1/documentos/upload'
 export const DOCUMENTS_ALL_ENDPOINT =
   import.meta.env.VITE_DOCUMENTS_ALL_ENDPOINT?.trim() || '/api/v1/documentos/all'
+export const DOCUMENTS_ENDPOINT =
+  import.meta.env.VITE_DOCUMENTS_ENDPOINT?.trim() || '/api/v1/documentos'
+export const ASSISTANT_ASK_ENDPOINT =
+  import.meta.env.VITE_ASSISTANT_ASK_ENDPOINT?.trim() || '/api/v1/asistente/preguntar'
+export const ASSISTANT_HISTORY_ENDPOINT =
+  import.meta.env.VITE_ASSISTANT_HISTORY_ENDPOINT?.trim() || '/api/v1/asistente/historial'
+export const LLM_USAGE_ENDPOINT =
+  import.meta.env.VITE_LLM_USAGE_ENDPOINT?.trim() || '/api/v1/dashboard/uso-llm'
+export const REQUESTS_ENDPOINT =
+  import.meta.env.VITE_REQUESTS_ENDPOINT?.trim() || '/api/v1/solicitudes'
 
 const configuredMaxUploadSizeMb = Number(import.meta.env.VITE_MAX_UPLOAD_SIZE_MB)
 
@@ -20,6 +30,10 @@ export const MAX_UPLOAD_SIZE_BYTES =
 
 export function getContractUploadUrl(): string {
   return getApiUrl(CONTRACT_UPLOAD_ENDPOINT)
+}
+
+export function getDocumentUrl(documentId: number): string {
+  return getApiUrl(`${DOCUMENTS_ENDPOINT}/${documentId}`)
 }
 
 export function getApiUrl(endpoint: string): string {

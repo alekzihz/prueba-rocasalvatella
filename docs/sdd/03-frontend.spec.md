@@ -1,8 +1,7 @@
 # Frontend: especificación de Brezo Workspace
 
-**Estado:** propuesta ampliada. La primera implementación queda limitada a
-interfaz gráfica y datos de demostración locales; la integración con backend se
-realizará en una fase posterior.
+**Estado:** propuesta ampliada. La interfaz mantiene fixtures para módulos aún
+sin contrato, pero solicitudes de compra ya consume el backend REST aprobado.
 
 ## 1. Objetivo y alcance
 
@@ -12,7 +11,7 @@ evaluación y registro de solicitudes, y revisión de aprobaciones. La interfaz
 debe conservar la identidad visual de Brezo Workspace y separar los estados
 visuales de los resultados confirmados por el servidor.
 
-La primera fase implementable, denominada **GUI-only**, incluye:
+La primera fase implementable, inicialmente denominada **GUI-only**, incluye:
 
 - navegación entre las pantallas previstas;
 - layout común, sidebar, cabecera, breadcrumbs y responsive;
@@ -24,13 +23,12 @@ La primera fase implementable, denominada **GUI-only**, incluye:
 - revisión visual de los tres roles: solicitante, comprador y legal;
 - gráficas del dashboard alimentadas por fixtures, si se aprueba su dependencia.
 
-La primera fase no incluye:
+La primera fase no incluye todavía:
 
-- llamadas HTTP, `fetch`, `XMLHttpRequest`, WebSockets o integración MCP;
+- integraciones HTTP de módulos que todavía no tienen contrato aprobado;
 - autenticación real, persistencia de sesión o autorización efectiva;
 - carga o persistencia real de PDF;
-- consultas a ERP, RAG o proveedores de modelos;
-- creación, aprobación o rechazo real de solicitudes;
+- consultas directas al ERP, RAG o proveedores de modelos;
 - confirmación de una mutación como ejecutada;
 - porcentajes o resultados inventados como si procedieran del backend.
 
@@ -125,6 +123,16 @@ pendientes, actividad reciente, accesos rápidos, distribución de solicitudes y
 vencimientos de contratos. En GUI-only todos los datos llevan la indicación
 `Datos de demostración`.
 
+En el dashboard conectado se añadirá un bloque de consumo LLM alimentado por
+`GET /api/v1/dashboard/uso-llm`. Cada usuario verá únicamente su propio número
+de llamadas, tokens de entrada/salida/total, latencia, errores y coste estimado
+disponible para el periodo consultado. El rol `responsable` verá además el
+total global y una tabla o gráfica desglosada por usuario/email, sin mostrar
+prompts, respuestas, citas ni secretos. El periodo y el origen de los datos
+deben quedar visibles; si el proveedor no informa tokens o no hay tarifa, se
+mostrará `No disponible`, nunca una cifra inventada. La UI no enviará un rol ni
+un usuario para seleccionar el alcance: el backend lo determina por sesión.
+
 amCharts 5 se reserva para las gráficas 2D del dashboard y debe cargarse de
 forma diferida. No se cargará en login, ingesta ni pantallas que no lo usen.
 
@@ -139,6 +147,19 @@ Debe cubrir listado, búsqueda, filtros, estados de extracción, subida de PDF,
 detalle, documento asociado, datos extraídos, fechas, renovación, penalizaciones
 y hallazgos.
 
+Los tres roles de negocio y la cuenta responsable pueden abrir el catálogo de
+contratos y políticas y buscar en el contenido autorizado. El visor y el detalle aplican la proyección
+por rol: todos muestran proveedor, objeto y vigencia; importes, tarifas y
+penalizaciones solo se muestran a comprador, legal o responsable cuando el
+backend los autoriza. La cuenta responsable conserva las acciones de carga,
+extracción, indexación y eliminación.
+
+Para el catálogo conectado, la cuenta con rol `responsable` puede solicitar la
+eliminación de un documento mediante confirmación explícita. La interfaz no
+ofrece esta acción a otros roles, pero la autorización efectiva pertenece al
+backend. Tras un `204`, retira el documento del listado; ante error conserva la
+fila y muestra el estado de fallo.
+
 La pantalla de subida conservará como mínimo:
 
 - breadcrumb `Workspace / Contratos / Nuevo contrato`;
@@ -149,9 +170,10 @@ La pantalla de subida conservará como mínimo:
 - estado de procesamiento indeterminado cuando no exista progreso real;
 - mensajes diferenciados de validación, extracción, red y backend no conectado.
 
-La extracción demo se marcará como `Resultado de demostración. No confirmado
-por el backend.`. No se mostrará persistencia confirmada ni porcentajes
-inventados.
+La ficha de contrato consulta la extracción guardada y permite al responsable
+solicitarla o actualizarla. Los ocho campos se muestran con ausencias explícitas,
+estado de revisión y evidencias de página; no se presenta una extracción demo
+como si fuera resultado del backend.
 
 ### UI-05. Detalle de contrato
 
@@ -171,12 +193,17 @@ presentará contenido demo como una respuesta normativa ejecutada.
 Debe cubrir listado, filtros, detalle, proveedor, centro de coste, importe,
 periodicidad, línea temporal, aprobaciones requeridas, aprobación y rechazo.
 
+La aprobación de compra solo se ofrece al comprador y la aprobación legal solo
+se ofrece a legal. La interfaz puede mostrar el estado de ambas aprobaciones a
+los demás roles si el backend lo autoriza, pero nunca sustituye la autorización
+del servidor.
+
 Antes de crear, aprobar o rechazar se presenta un resumen y una confirmación
-explícita. En GUI-only la operación termina en un estado bloqueado:
-
-> Operación preparada. La conexión con el backend estará disponible en una fase posterior.
-
-No se simulará registro en ERP ni aprobación real.
+explícita. El listado y el detalle se cargan mediante `GET
+/api/v1/solicitudes`; las mutaciones usan `POST /api/v1/solicitudes` y `PATCH
+/api/v1/solicitudes/{id}` con bearer e `Idempotency-Key`. La respuesta puede
+terminar en éxito, rechazo, indisponibilidad o resultado ambiguo; este último
+no habilita reintento automático y dirige a consulta/reconciliación.
 
 ### UI-08. Asistente documental
 
@@ -185,12 +212,19 @@ respuestas con citas, ausencia de evidencia, error y contenido no autorizado.
 Las citas demo estarán marcadas como tales. Las respuestas deberán respetar la
 visibilidad por rol incluso usando fixtures.
 
+El asistente mostrará un apartado de preguntas frecuentes mantenido como fuente
+versionada, con fecha de vigencia y documento de política que la respalda. Si
+una FAQ antigua contradice la política vigente, se mostrará solo la respuesta
+vigente y la FAQ anterior quedará marcada como sustituida en el registro de
+fuentes. La actualización requiere editar la fuente, citar la versión aprobada
+y revisar los conflictos antes de publicarla.
+
 ### UI-09. Agente de solicitudes
 
 Es un flujo guiado distinto del asistente documental. Recoge proveedor,
 necesidad, importe, periodicidad, sociedad y centro de coste; muestra validación,
-aprobaciones requeridas, resumen y confirmación pendiente. Las reglas de
-negocio y autorizaciones pertenecen al backend futuro.
+aprobaciones orientativas, resumen y confirmación. La creación se delega al
+backend, que vuelve a validar referencias, política, autorización e idempotencia.
 
 ## 6. Arquitectura frontend
 
@@ -262,15 +296,15 @@ de animaciones salvo decisión posterior justificada.
 
 ## 9. Contratos backend pendientes
 
-No se inventan endpoints implementados. Deben definirse contratos para:
+No se inventan endpoints no implementados. Permanecen pendientes:
 
 - autenticación y sesión;
-- resumen y actividad del dashboard;
-- listado, detalle, subida y extracción de contratos;
+- resumen, actividad y consumo LLM del dashboard;
+- contratos de negocio para proveedores y catálogo de maestros ERP;
 - documento y consulta de política;
 - búsqueda de proveedores;
-- listado, evaluación, creación, aprobación y rechazo de solicitudes;
 - conversaciones, citas y errores del asistente;
+- métricas de consumo LLM propias y globales para `responsable`;
 - auditoría y resultado de operaciones ambiguas.
 
 Los contratos deben distinguir no autenticado, no autorizado, validación,
@@ -293,8 +327,7 @@ conflicto/idempotencia, ERP temporalmente no disponible y fallo interno.
 
 ### Solicitudes
 
-`draft`, `review`, `confirming`, `blocked-no-backend`, `success`, `rejected`,
-`ambiguous`.
+`draft`, `review`, `confirming`, `success`, `error`, `ambiguous`.
 
 Un resultado ambiguo no habilita reintento automático de una mutación.
 
@@ -347,15 +380,16 @@ son satisfactorios.
 5. **P1 — Dashboard:** KPIs, actividad, gráficas y estados vacíos.
 6. **P1 — Calidad:** accesibilidad, tests, responsive y revisión visual.
 7. **P2 — Experiencia 3D:** spike independiente y decisión de inclusión.
-8. **Fase posterior:** adaptadores API, sesión, TanStack Query, ERP, RAG y
-   mutaciones reales.
+8. **Fase posterior:** adaptadores API restantes, catálogo remoto de maestros,
+   TanStack Query, RAG y E2E.
 
 ## 14. Decisiones y dependencias
 
-La implementación completa depende de los contratos REST, autenticación y las
-decisiones DEC-01, DEC-02, DEC-04, DEC-05, DEC-10 y DEC-11. La primera fase
-GUI-only no queda bloqueada por esas integraciones, siempre que los datos demo
-se identifiquen claramente y no se presenten como autoridad del servidor.
+La implementación completa depende de los contratos REST restantes,
+autenticación y las decisiones DEC-01, DEC-05 y DEC-10. Solicitudes usa ya los
+contratos aprobados DEC-03, DEC-04 y DEC-11; los catálogos de maestros siguen
+siendo una dependencia pendiente y sus referencias deben mantenerse alineadas
+con el entorno ERP.
 
 Riesgos principales:
 

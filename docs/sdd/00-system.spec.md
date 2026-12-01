@@ -23,15 +23,30 @@
 | BR-03 | Admitir carga/importación de contratos PDF, conservar documento y extraer información estructurada con procedencia. | Encargo; contratos |
 | BR-04 | Solo permitir solicitudes para proveedores existentes en ERP. Los no homologados requieren aprobación de comprador con cualquier importe. | Política §2 |
 | BR-05 | Hasta 10.000 € con proveedor homologado se registra sin aprobación previa; >10.000 € y ≤50.000 € requiere comprador; >50.000 € requiere comprador y legal. Los niveles por importe se aplican con independencia de la homologación, junto con BR-04. Importes sin IVA; para servicios recurrentes, importe anual. | Política §§2–3 |
-| BR-06 | Para determinar el nivel de aprobación, sumar a la nueva solicitud las solicitudes del mismo proveedor registradas por la misma sociedad en los últimos 30 días naturales; la política prohíbe fraccionar compras para eludir aprobaciones. La frontera temporal y los estados incluidos están pendientes de DEC-03. | Política §4 |
+| BR-06 | Para determinar el nivel de aprobación, sumar al importe de la nueva solicitud —anualizado si es recurrente— los importes de solicitudes del mismo proveedor y sociedad registradas en los últimos 30 días naturales, sin filtrar por empleado. Incluir estados `registrada`, `pendiente_aprobacion` y `aprobada`; excluir `rechazada`. La ventana inclusiva comienza a las 00:00 de Europe/Madrid del primer día de las 30 fechas naturales e incluye hasta el instante de evaluación. La política prohíbe fraccionar compras para eludir aprobaciones. | Política §4; aclaración y aprobación del responsable |
 | BR-07 | La política no acepta cláusulas que permitan revisar precios unilateralmente sin aceptación expresa del cliente; los contratos con renovación automática e importe anual >50.000 € deben ser revisados por legal antes de cada renovación. Propuesta de aplicación: identificar estas condiciones y presentar hallazgos con referencia documental para revisión humana. | Política §5; propuesta de aplicación |
-| BR-08 | Solicitantes solo consultan proveedor, objeto y vigencia; comprador/legal pueden consultar importes, tarifas y penalizaciones. | Política §6 |
+| BR-08 | Los tres roles de negocio (`solicitante`, `comprador` y `legal`) y la cuenta `responsable` pueden visualizar el catálogo autorizado de contratos y políticas y realizar búsquedas sobre él. Todos pueden consultar proveedor, objeto y vigencia del contrato; importes contractuales, tarifas y penalizaciones quedan reservados a `comprador`, `legal` y `responsable` según la proyección autorizada. La visualización y recuperación aplican esta proyección por rol antes de devolver texto, citas o contexto al LLM. | Política §6; aclaración del responsable |
 | BR-09 | Ingerir, fragmentar, generar embeddings y recuperar contratos y política, preservando documento/página/metadatos; responder con referencias. | Encargo; RAG existente |
 | BR-10 | Integrar con ERP REST usando `X-API-Key` y configuración de entorno; no duplicar entidades maestras ni solicitudes sin necesidad. | Encargo; ERP README/código |
-| BR-11 | Registrar solicitudes y permitir su aprobación/rechazo aplicando BR-04–BR-06 antes de actualizar ERP. | Encargo; política; ERP |
+| BR-11 | Registrar solicitudes y permitir que usuarios autorizados las aprueben o rechacen, aplicando BR-04–BR-06 antes de actualizar ERP. Solo `comprador` puede aprobar la decisión de compra; solo `legal` puede aprobar la revisión legal. Ningún rol puede sustituir la aprobación del otro. Si la política no requiere aprobación, el estado `aprobada` representa que no hay aprobación pendiente y lo asigna la regla determinista; el agente/LLM no concede aprobaciones. Si se requieren ambas, el comprador actúa primero y legal después. | Encargo; política; aclaración del responsable; ERP mock |
 | BR-12 | Exponer herramientas MCP Streamable HTTP en el mismo backend; REST/MCP/function calling reutilizan casos de uso. | Encargo |
 | BR-13 | Registrar preguntas, respuestas e identificación (email) evaluando minimización, control de acceso y retención. | Encargo |
-| BR-14 | Registrar uso de LLM (modelo, tokens, latencia, errores, estimación de coste). | Encargo |
+| BR-14 | Registrar cada llamada efectiva al LLM asociada al usuario autenticado, con proveedor/modelo, tokens de entrada, salida y total, latencia, estado/error y coste estimado cuando exista una tarifa configurada; consultar el consumo propio y, para el rol `responsable`, el total y el desglose por usuario. | Encargo; decisión del responsable |
+
+## Matriz de permisos por rol
+
+| Capacidad | Solicitante | Comprador | Legal | Responsable administrativo |
+|---|:---:|:---:|:---:|:---:|
+| Visualizar catálogo y buscar contratos/políticas mediante contenido autorizado | ✅ | ✅ | ✅ | ✅ |
+| Consultar proveedor, objeto y vigencia del contrato | ✅ | ✅ | ✅ | ✅ |
+| Consultar importes, tarifas y penalizaciones | — | ✅ | ✅ | ✅ |
+| Aprobar decisión de compra | — | ✅ | — | — |
+| Aprobar decisión legal | — | — | ✅ | — |
+| Subir, extraer, indexar y eliminar documentos | — | — | — | ✅ |
+
+La cuenta responsable administrativa no sustituye las aprobaciones de comprador
+o legal. La matriz se aplica al actor autenticado y es común a REST, MCP y
+function calling.
 
 ## Requisitos no funcionales y restricciones
 
@@ -57,10 +72,10 @@ Los 17 objetivos solicitados están cubiertos por BR-01…BR-14 y NFR-01…NFR-0
 | `GET /proveedores` | `sociedad_id` y `q` opcionales; `q` busca nombre/CIF. | Devuelve `homologado`, dato necesario para BR-04. |
 | `GET /solicitudes` | Filtros opcionales: sociedad, proveedor, solicitante, `estado`, `desde` ISO-8601. | Lista ordenada por creación descendente; `estado` solo acepta los cuatro literales. |
 | `GET /solicitudes/{id}` | Id de solicitud. | Recurso o 404. |
-| `POST /solicitudes` | Sociedad, proveedor, solicitante, descripción 3–500, importe >0, centro, tipo `puntual`/`recurrente_anual`; estado por defecto `registrada`; aprobaciones opcionales. | 201. Solo comprueba existencia y que proveedor pertenezca a sociedad; no valida sociedad de empleado/centro ni política de compras. Pydantic puede devolver 422. |
+| `POST /solicitudes` | Sociedad, proveedor, solicitante, descripción 3–500, importe >0, centro, tipo `puntual`/`recurrente_anual`; el estado puede enviarse explícitamente; aprobaciones opcionales. | 201. El mock usa `registrada` por defecto. Solo comprueba existencia y que proveedor pertenezca a sociedad; no valida sociedad de empleado/centro ni política de compras. Pydantic puede devolver 422. |
 | `PATCH /solicitudes/{id}` | Estado opcional, aprobación opcional, comentario ≤500. | Permite añadir aprobación y/o cualquier estado literal, sin comprobar flujo de aprobaciones; 404 de solicitud/empleado y 422 de esquema. |
 
-Todas las rutas de negocio pasan por un middleware que simula una latencia aleatoria de hasta `ERP_MAX_LATENCY_MS` (400 ms por defecto) y `503` a una tasa `ERP_FAIL_RATE` (0,05 por defecto), con `Retry-After: 2`. `/salud`, `/docs` y OpenAPI quedan fuera. El almacén es en memoria: se reconstruye desde JSON al arrancar y pierde solicitudes creadas. Los IDs de solicitudes se regeneran al reiniciar, por lo que nunca deben ser usados como una garantía de deduplicación entre ejecuciones. Estos hechos obligan a configurar timeout/reintentos y a definir reconciliación/idempotencia en la aplicación.
+Todas las rutas de negocio pasan por un middleware que simula una latencia aleatoria de hasta `ERP_MAX_LATENCY_MS` (400 ms por defecto) y `503` a una tasa `ERP_FAIL_RATE` (0,05 por defecto), con `Retry-After: 2`. `/salud`, `/docs` y OpenAPI quedan fuera. El almacén es en memoria: se reconstruye desde JSON al arrancar y pierde solicitudes creadas. Los IDs de solicitudes se regeneran al reiniciar, por lo que nunca deben ser usados como una garantía de deduplicación entre ejecuciones. La aplicación configura timeout y reintentos de lecturas seguras y aplica la reconciliación de resultados mutantes definida en DEC-11 y ADR-0003.
 
 ## Hechos contractuales que guían la especificación
 

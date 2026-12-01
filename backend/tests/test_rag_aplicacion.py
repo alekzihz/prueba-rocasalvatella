@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from app.adapters.outbound.archivos_rag import AlmacenLocalRAG
-from app.application.rag import Actor, Fragmento, ServicioRAG
+from app.application.rag import Actor, Fragmento, Resultado, ServicioRAG
 
 
 class Permisos:
@@ -99,6 +99,23 @@ class TestIngestaRAG(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.servicio.buscar(Actor("E-01", "administrador"), consulta="política")
         self.assertEqual(self.repositorio.busquedas, [])
+
+    def test_solicitante_busca_contrato_sin_campos_reservados(self) -> None:
+        class RepositorioConContenido(RepositorioFalso):
+            def buscar(self, **datos):
+                self.busquedas.append(datos)
+                return [Resultado(1, "contrato.pdf", "a" * 64, 1,
+                                  "Objeto: Transporte\nImporte anual: 12000 EUR\nVigencia: 2026-2027\nPenalizaciones: ninguna",
+                                  0.1)]
+
+        repositorio = RepositorioConContenido()
+        servicio = ServicioRAG(Permisos(), self.procesador, repositorio, dimension=384)
+        resultado = servicio.buscar(Actor("E-01", "solicitante"), consulta="transporte")
+        self.assertEqual(len(resultado), 1)
+        self.assertIn("Objeto: Transporte", resultado[0].texto)
+        self.assertIn("Vigencia: 2026-2027", resultado[0].texto)
+        self.assertNotIn("12000", resultado[0].texto)
+        self.assertNotIn("Penalizaciones", resultado[0].texto)
 
     def test_vector_de_dimension_incorrecta_no_se_guarda(self) -> None:
         class ModeloIncorrecto(ProcesadorFalso):

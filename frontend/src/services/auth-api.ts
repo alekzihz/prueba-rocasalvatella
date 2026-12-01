@@ -28,7 +28,7 @@ export async function login(email: string, password: string): Promise<LoginRespo
   })
 
   if (!isRecord(response) || typeof response.access_token !== 'string') {
-    throw new AuthApiError('El backend devolvió una sesión no válida.', 'invalid-response')
+    throw new AuthApiError('El servicio devolvió una sesión no válida.', 'invalid-response')
   }
 
   return {
@@ -49,7 +49,7 @@ export async function getCurrentUser(accessToken: string): Promise<AuthUser> {
     !isNonEmptyString(response.email) ||
     !isNonEmptyString(response.rol)
   ) {
-    throw new AuthApiError('El backend devolvió una identidad no válida.', 'invalid-response')
+    throw new AuthApiError('El servicio devolvió una identidad no válida.', 'invalid-response')
   }
 
   return {
@@ -87,7 +87,7 @@ export function getAuthErrorMessage(error: unknown): string {
   }
 
   if (error.kind === 'network') {
-    return 'No se pudo conectar con el backend. Comprueba que la API esté en ejecución.'
+    return 'No se pudo conectar con el servicio. Comprueba que la API esté en ejecución.'
   }
 
   if (error.status === 401) {
@@ -102,7 +102,7 @@ export function getAuthErrorMessage(error: unknown): string {
     return error.message
   }
 
-  return 'El backend no pudo completar el inicio de sesión.'
+  return 'El servicio no pudo completar el inicio de sesión.'
 }
 
 export function getPasswordChangeErrorMessage(error: unknown): string {
@@ -111,7 +111,7 @@ export function getPasswordChangeErrorMessage(error: unknown): string {
   }
 
   if (error.kind === 'network') {
-    return 'No se pudo conectar con el backend. Comprueba que la API esté en ejecución.'
+    return 'No se pudo conectar con el servicio. Comprueba que la API esté en ejecución.'
   }
 
   if (error.status === 401) {
@@ -122,7 +122,7 @@ export function getPasswordChangeErrorMessage(error: unknown): string {
     return 'La nueva contraseña no es válida.'
   }
 
-  return 'El backend no pudo cambiar la contraseña.'
+  return 'El servicio no pudo cambiar la contraseña.'
 }
 
 interface RequestOptions {
@@ -146,7 +146,7 @@ async function requestJson(endpoint: string, options: RequestOptions = {}): Prom
       body: options.body,
     })
   } catch {
-    throw new AuthApiError('No se pudo conectar con el backend.', 'network')
+    throw new AuthApiError('No se pudo conectar con el servicio.', 'network')
   }
 
   if (!response.ok) {
@@ -160,20 +160,20 @@ async function requestJson(endpoint: string, options: RequestOptions = {}): Prom
   try {
     return await response.json()
   } catch {
-    throw new AuthApiError('El backend devolvió una respuesta no válida.', 'invalid-response', response.status)
+    throw new AuthApiError('El servicio devolvió una respuesta no válida.', 'invalid-response', response.status)
   }
 }
 
 function getHttpErrorMessage(status: number): string {
   if (status === 401 || status === 403) {
-    return 'El backend rechazó las credenciales.'
+    return 'El servicio rechazó las credenciales.'
   }
 
   if (status === 422) {
     return 'Revisa el formato del correo y los datos enviados.'
   }
 
-  return 'El backend no pudo completar la autenticación.'
+  return 'El servicio no pudo completar la autenticación.'
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
