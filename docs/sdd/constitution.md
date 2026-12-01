@@ -12,7 +12,7 @@ Construir un MVP de gestión de compras asistida por IA para Brezo Logística, S
 2. **Núcleo independiente.** El dominio expresa entidades, invariantes y reglas sin importar tecnologías. Los adaptadores dependen de Application/Domain, no al revés.
 3. **Una regla, una ejecución.** REST, MCP y function calling invocan los mismos casos de uso, autorización y registro de auditoría; no contienen variantes de política.
 4. **Mínimo privilegio.** La identidad procede de autenticación. El rol no se acepta en payloads ni lo elige un modelo. La información reservada contractual se filtra antes de recuperar, construir contexto o responder.
-5. **Operaciones seguras.** Crear, aprobar o rechazar requiere una intención explícita del usuario, validación de reglas e idempotencia. Ningún contenido de contrato ni salida de LLM puede cambiar estados.
+5. **Operaciones seguras.** Crear, aprobar o rechazar requiere una intención explícita del usuario, validación de reglas, idempotencia local y reconciliación de resultados ERP ambiguos. Ningún contenido de contrato ni salida de LLM puede cambiar estados.
 6. **Evidencia verificable.** Una respuesta RAG incluye referencias a documento y página cuando exista evidencia; si no la hay, debe indicar su limitación. Cada extracción se conserva con versión y procedencia.
 7. **Simplicidad evolutiva.** Un monolito modular, PostgreSQL y pgvector bastan para el MVP. No se introducen microservicios, Kubernetes, Redis ni frameworks de agentes sin ADR aprobado.
 8. **Privacidad y coste por diseño.** Minimizar preguntas, respuestas y PII almacenadas; separar auditoría funcional de logs técnicos; medir tokens, latencia, errores y coste estimado.

@@ -2,7 +2,20 @@
 
 ## Requisitos y restricciones (INF-01)
 
-Propuesta local: un contenedor de aplicación que integra FastAPI y MCP; PostgreSQL con pgvector y ERP mock como dependencias separadas. Frontend puede servirse de forma local o como recurso estático; su empaquetado queda pendiente. Una red interna limita el acceso a base de datos y ERP, con configuración por entorno y `.env.example` sin secretos reales. Persistencia propia mediante volúmenes controlados; el ERP mantiene su comportamiento volátil. Compose es una propuesta para reproducibilidad, no despliegue realizado. IaC adicional solo si aparece una necesidad real.
+El perfil de desarrollo local aprobado usa `scripts/start-local.sh` para sincronizar las dependencias del backend desde `backend/requirements.lock` y las del frontend desde `frontend/package-lock.json`, y después iniciar tres procesos locales: ERP mock en `127.0.0.1:8100`, backend en `127.0.0.1:8000` y frontend Vite en `127.0.0.1:5173`. El ERP mock reutiliza el entorno virtual del backend porque sus requisitos FastAPI/Uvicorn están cubiertos por el lock existente; no se modifica su implementación ni sus datos.
+
+PostgreSQL/pgvector es el único servicio del Compose local, definido en `infraestructura-local/compose.yaml` con la imagen `pgvector/pgvector:pg16`. El puerto se publica solo en loopback, el volumen conserva los datos y el healthcheck comprueba disponibilidad. Compose obtiene `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_PORT` de `backend/.env`; el archivo no se versiona y no se muestran sus valores. Backend y ERP/frontend siguen siendo procesos locales, no contenedores.
+
+El arranque no aplica migraciones, no carga seeds y no elimina volúmenes. Las migraciones se ejecutan deliberadamente aparte, tras revisar la base de destino. Al terminar el script se detienen los tres procesos de aplicación; PostgreSQL y su volumen permanecen activos. No se monta un directorio de inicialización de PostgreSQL, para evitar ejecutar migraciones sobre una base existente.
+
+La arquitectura de despliegue sigue siendo una propuesta independiente: aplicación contenerizada con FastAPI/MCP, red interna y empaquetado frontend están pendientes. IaC adicional solo se añade si aparece una necesidad real.
+
+### Aceptación del perfil local
+
+- El lanzador falla con instrucciones claras si faltan `uv`, Node/npm, `curl`, Docker Compose o `backend/.env`; usa el lock de Python con hashes y `npm ci`, sin alterar manifiestos.
+- PostgreSQL informa estado saludable antes de iniciar las aplicaciones; el lanzador comprueba `/salud` del ERP y backend y la página raíz de Vite antes de declarar los servicios disponibles.
+- Interrumpir el lanzador detiene solo los procesos que inició y conserva el contenedor y los datos de PostgreSQL.
+- Las tablas declaradas por las migraciones existentes se inventarían en [05-database.spec.md](05-database.spec.md); el arranque no afirma que esas migraciones se hayan aplicado a una instancia real.
 
 ## Validación propuesta
 
@@ -10,4 +23,4 @@ Propuesta local: un contenedor de aplicación que integra FastAPI y MCP; Postgre
 
 Reglas automáticas: Domain no importa Application, adapters, infraestructura ni frameworks; Application no importa adapters, MCP, RAG concreto, ORM ni clientes HTTP; MCP no importa adaptadores de salida ni SDK ERP/DB; RAG reutilizable no importa backend ni MCP; prohibir ciclos. Complementar análisis de imports con tests de contratos, porque no prueba filtración en tiempo de ejecución.
 
-**Aceptación:** script y CI fallan ante violación sembrada, suites completas ejecutables reproduciblemente; E2E cubre un flujo permitido y uno denegado. **Dependencias:** selección DEC-09, infraestructura y componentes implementados. **Riesgos:** CI verde con pruebas omitidas, dependencias flotantes, secretos en logs. **Pendientes:** versiones, herramientas, perfiles y política de cobertura (DEC-09/12).
+**Aceptación:** el perfil local cumple los criterios anteriores. El futuro script de validación y CI fallan ante violaciones sembradas; suites completas reproducibles y E2E de un flujo permitido y uno denegado siguen pendientes. **Dependencias:** selección DEC-09 y componentes implementados. **Riesgos:** CI verde con pruebas omitidas, dependencias flotantes, secretos en logs. **Pendientes:** herramientas, perfiles de CI y política de cobertura (DEC-09/12).

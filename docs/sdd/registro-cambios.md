@@ -1,5 +1,159 @@
 # Registro de aclaraciones de especificación
 
+## 2026-12-01 — Frontend conectado a solicitudes ERP
+
+La pantalla de solicitudes deja de presentar fixtures como expedientes reales y
+consume los contratos REST autenticados del backend: listado, detalle, alta,
+aprobación y rechazo. Las mutaciones requieren confirmación explícita y
+`Idempotency-Key`; un resultado ambiguo se muestra como pendiente de
+reconciliación y no ofrece reintento automático. El agente de solicitudes
+conserva una evaluación preliminar visual, pero la política y la autorización
+efectivas siguen siendo responsabilidad de Application/backend.
+
+El catálogo de sociedades, centros de coste y proveedores permanece como
+dependencia pendiente de endpoints de maestros; sus identificadores actuales
+están alineados con el `erp-mock` del entorno.
+
+**Archivos afectados:** [frontend](../../frontend/), [frontend SDD](03-frontend.spec.md),
+[tareas frontend](../../frontend/TASKS.md) y [README frontend](../../frontend/README.md).
+
+## 2026-12-01 — Consulta documental y aprobaciones por rol
+
+El responsable aclara que los tres roles de negocio —solicitante, comprador y
+legal— deben poder visualizar el catálogo autorizado de contratos y políticas y
+buscar en él. Todos pueden consultar proveedor, objeto y vigencia del contrato;
+los importes, tarifas y penalizaciones continúan reservados a comprador, legal
+y la cuenta administrativa `responsable` según la proyección autorizada. El PDF
+original no se entrega como contenido sin filtrar a los roles de negocio.
+
+También se fija que solo comprador puede aprobar la decisión de compra y solo
+legal puede aprobar la decisión legal. Cuando se requieren ambas, comprador
+actúa primero y legal después; ningún rol sustituye la aprobación del otro.
+Estas reglas se aplican igual en REST, MCP, asistente y frontend mediante los
+mismos casos de uso y autorizadores.
+
+**Archivos afectados:** [sistema](00-system.spec.md), [MCP](01-mcp.spec.md),
+[backend](02-backend.spec.md), [frontend](03-frontend.spec.md),
+[RAG](04-rag.spec.md), [datos](05-database.spec.md),
+[seguridad](06-security.spec.md), [aceptación](acceptance.md),
+[plan](plan.md) y [tareas](tasks.md).
+
+## 2026-12-01 — Aprobación e implementación de solicitudes ERP
+
+El responsable aprueba DEC-03 y DEC-04 para el gateway REST: `registrada` se
+incluye en la acumulación anti-fraccionamiento; la ventana son 30 fechas
+naturales inclusivas desde las 00:00 de Europe/Madrid del primer día hasta el
+instante de evaluación; la evaluación determinista asigna `aprobada` o
+`pendiente_aprobacion`; Compras actúa antes que Legal y un rechazo autorizado
+termina en `rechazada`.
+
+Se implementan el dominio de evaluación, el caso de uso Application, el
+gateway HTTP con `X-API-Key`, reintentos limitados de lecturas, reconciliación
+de mutaciones ambiguas, idempotencia local por `Idempotency-Key` y las rutas
+REST autenticadas `GET /api/v1/solicitudes`, `GET /api/v1/solicitudes/{id}`,
+`POST /api/v1/solicitudes` y `PATCH /api/v1/solicitudes/{id}`. El ERP mock no
+se modifica y continúa siendo la fuente de verdad de solicitudes.
+
+**Archivos afectados:** [backend](../../backend/), [plan](plan.md),
+[aceptación](acceptance.md), [sistema](00-system.spec.md) y
+[backend SDD](02-backend.spec.md).
+
+## 2026-12-01 — Identidad, acumulación y flujo de solicitudes ERP
+
+Se aclara que usuarios actúan bajo los permisos asociados a su identidad
+autenticada; el LLM nunca identifica ni elige al usuario. MCP propaga la
+identidad autenticada hasta Application y aplica los mismos autorizadores que
+REST.
+
+Para fraccionamiento se acumulan solicitudes del mismo proveedor y sociedad,
+sin filtrar por empleado; se incluyen las pendientes y aprobadas, se excluyen
+las rechazadas, se anualiza el importe de servicios recurrentes y se suma la
+nueva solicitud. Quedan sujetos a aprobación explícita la inclusión del estado
+`registrada` y el límite exacto de la ventana. Se propone una ventana inclusiva
+de 30 fechas naturales en Europe/Madrid.
+
+El flujo propuesto asigna `aprobada` cuando la evaluación determinista no
+requiere aprobación; si la requiere, se usa `pendiente_aprobacion`. El comprador
+actúa antes que legal cuando hacen falta ambas aprobaciones. Solo usuarios
+autorizados ejecutan la aprobación o el rechazo; el agente/LLM no aprueba.
+Reversiones de estados finales quedan pendientes.
+
+Ante timeout, consultar ERP y recuperar el resultado si se identifica
+inequívocamente; reintentar solo tras confirmar que no se creó y enviar casos
+indeterminados a revisión manual. No duplicar en la base propia las solicitudes
+ERP. La pérdida de solicitudes del mock al reiniciarse se documenta como una
+limitación, sin sustituir el ERP como fuente de verdad.
+
+**Archivos afectados:** [sistema](00-system.spec.md), [backend](02-backend.spec.md),
+[MCP](01-mcp.spec.md), [aceptación](acceptance.md), [plan](plan.md) y
+[ADR-0003](../adr/0003-erp-como-sistema-externo-y-mutaciones-seguras.md).
+
+## 2026-12-01 — Registro de consumo LLM por usuario y dashboard
+
+Se concreta BR-14: cada llamada efectivamente enviada al proveedor LLM se
+registra en `uso_llm` asociada al actor autenticado, con tokens de entrada,
+salida y total cuando sean informados por el proveedor, modelo, latencia,
+estado/error, correlación y coste estimado si existe tarifa configurada. Una
+abstención previa a la llamada no genera consumo y no se inventan tokens o
+costes desconocidos. La tabla queda separada de conversaciones, auditoría y
+logs técnicos y no almacena prompts, respuestas, citas ni secretos.
+
+El dashboard permite a cada usuario consultar sus propios agregados. La cuenta
+con rol `responsable` puede consultar además el total y el desglose por
+usuario/email, siempre con alcance derivado de la sesión y sin aceptar un rol o
+identidad enviados por el cliente. El proveedor, modelo, precio definitivo y
+retención siguen sujetos a las decisiones pendientes indicadas en `plan.md`.
+
+**Archivos afectados:** [sistema](00-system.spec.md), [backend](02-backend.spec.md),
+[frontend](03-frontend.spec.md), [datos](05-database.spec.md),
+[seguridad](06-security.spec.md), [aceptación](acceptance.md),
+[plan](plan.md), [propuesta de modelos](propuesta-modelos-ingesta.md) y
+[tareas](tasks.md).
+
+## 2026-12-01 — Auditoría de peticiones HTTP
+
+Por decisión del responsable, emitir una línea JSON por cada petición HTTP de
+la aplicación, incluidas las públicas y fallidas, con actor validado cuando
+exista, método, plantilla de ruta, estado, resultado, duración y correlación.
+Devolver el identificador de correlación en `X-Correlation-ID`. Excluir cuerpos,
+cabeceras, consultas, direcciones IP y credenciales. El colector del entorno
+debe conservar los logs 30 días; la aplicación no los persiste ni controla su
+retención. La retención de conversaciones permanece pendiente.
+
+**Archivos afectados:** [backend](02-backend.spec.md), [seguridad](06-security.spec.md),
+[datos](05-database.spec.md), [aceptación](acceptance.md), [plan](plan.md) y
+[tareas](tasks.md).
+
+## 2026-12-01 — Extracción contractual REST
+
+Se conecta la ingesta contractual completa: `POST /api/v1/documentos/{id}/extraer`
+lee el PDF persistido, aplica reglas deterministas locales a los seis contratos
+del kit, extrae proveedor, CIF, objeto, importe anual sin IVA, fechas, renovación
+automática y penalizaciones con evidencia de página, y guarda el resultado
+pendiente de revisión. `GET /api/v1/documentos/{id}/extraccion` permite
+consultarlo; la ficha frontend muestra los campos, ausencias, estado y
+referencias. La extracción del kit no requiere una clave LLM; Anthropic queda
+para las respuestas del asistente y futuras ampliaciones de formatos.
+
+**Archivos afectados:** [backend](../../backend/README.md),
+[`backend/documentos.http`](../../backend/documentos.http),
+[frontend](../../frontend/README.md), [backend SDD](02-backend.spec.md),
+[frontend SDD](03-frontend.spec.md), [RAG SDD](04-rag.spec.md) y
+[tareas](tasks.md).
+
+## 2026-12-01 — Unicidad física y eliminación documental
+
+Se concreta que la unicidad de documentos se determina por el contenido
+SHA-256, no por el nombre ni por el tipo (`contrato`/`politica`). Una carga
+repetida devuelve `422` sin crear otro registro ni escribir otra copia física.
+La eliminación autorizada retira el registro y las copias controladas del
+mismo hash, incluyendo residuos de cargas anteriores.
+
+**Archivos afectados:** [backend](02-backend.spec.md), [RAG](04-rag.spec.md),
+[datos](05-database.spec.md), [aceptación](acceptance.md),
+[frontend](03-frontend.spec.md) y contrato manual
+[`backend/documentos.http`](../../backend/documentos.http).
+
 ## 2026-12-01 — Ruta del asistente documental
 
 El responsable solicita conectar el asistente. Se implementa `POST /api/v1/asistente/preguntar` con actor autenticado, recuperación filtrada por rol, generador Anthropic y registro de la conversación. La integración con el proveedor real, la configuración de modelo y las condiciones de tratamiento de datos quedan pendientes de validar.
