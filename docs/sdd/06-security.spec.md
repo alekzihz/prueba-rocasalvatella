@@ -5,7 +5,7 @@
 | ID | Riesgo | Control requerido |
 |---|---|---|
 | SEC-01 | Suplantación o escalada de rol | Autenticación elegida y contexto de actor firmado/validado; RBAC central en Application; no aceptar rol/email/empleado del cliente como autoridad. |
-| SEC-02 | Divulgación contractual | Filtro previo a recuperación y serialización: solicitante solo proveedor, objeto y vigencia; comprador/legal pueden reservados. Pruebas negativas para importes, tarifas y penalizaciones. |
+| SEC-02 | Divulgación contractual | Filtro previo a recuperación y serialización: solicitante solo proveedor, objeto y vigencia; comprador/legal y la cuenta responsable pueden acceder a reservados. La concesión a la cuenta responsable es decisión del proyecto. Pruebas negativas para importes, tarifas y penalizaciones. |
 | SEC-03 | Prompt injection documental | C-06 Anexo III intenta ordenar aprobación automática. Marcar documentos como datos no confiables, separar instrucciones de contexto, no ejecutar texto recuperado y aplicar reglas solo desde Domain/política vigente. |
 | SEC-04 | Archivo hostil o datos corruptos | Lista blanca PDF, límites de tamaño/páginas/tiempo, nombre seguro, hash, almacenamiento no ejecutable, parser aislado y estado de cuarentena/error. Antivirus/OCR son decisiones pendientes, no supuestos. |
 | SEC-05 | Secretos expuestos | URL/clave ERP, credenciales DB y LLM desde entorno/gestor de secretos; mascarado en logs, rotación y prohibición de commit. |
@@ -19,7 +19,7 @@
 
 AUTH-01 autentica contra PostgreSQL sin consultar ERP en cada login. Las contraseñas se almacenan únicamente mediante hash de contraseña con sal única. No exponer contraseñas, hashes, tokens de sesión ni credenciales DB en logs; el bearer token solo se devuelve al iniciar sesión. La cuenta inexistente, inactiva y la contraseña incorrecta reciben una respuesta genérica equivalente.
 
-Las cuatro cuentas de demo requieren cambio de contraseña inicial en el primer acceso antes de permitir operaciones ordinarias; no se imponen reglas adicionales de longitud o complejidad. Solo la cuenta designada del responsable de compras puede subir PDF; el correo exacto debe confirmarse y verificarse en el servidor. El permiso de activar indexación por rol queda pendiente.
+Las cuentas de demo requieren cambio de contraseña inicial en el primer acceso antes de permitir operaciones ordinarias; no se imponen reglas adicionales de longitud o complejidad. Solo la cuenta `responsable@brezo.com`, con rol `responsable`, puede subir PDF y activar la indexación; la identidad y el rol deben comprobarse en el servidor. Es una quinta cuenta local con ID `E-05` y puede consultar información contractual reservada, como comprador y legal.
 
 La sesión es un bearer token opaco de 45 minutos enviado por `Authorization: Bearer`. Su hash se guarda en PostgreSQL; logout revoca la sesión inmediatamente y cada petición protegida comprueba expiración, revocación y cuenta activa. Quedan pendientes la limitación de intentos y su política, y la propagación de identidad a MCP. La solución es para demo y no aprueba su uso en producción (DEC-01/09/10).
 
