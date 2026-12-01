@@ -8,10 +8,8 @@ from rag.rag.loaders import PageText
 
 
 class ModeloFalso:
-    def encode(self, textos: list[str], *, normalize_embeddings: bool) -> list[list[float]]:
-        if not normalize_embeddings:
-            raise AssertionError("Los vectores deben estar normalizados")
-        return [[1.0] + [0.0] * 383 for _ in textos]
+    def generar(self, textos: list[str]) -> list[tuple[float, ...]]:
+        return [tuple([1.0] + [0.0] * 383) for _ in textos]
 
 
 class TestProcesadorRAG(unittest.TestCase):

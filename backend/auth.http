@@ -1,0 +1,17 @@
+@baseUrl = http://127.0.0.1:8003/api/v1
+@email = responsable@brezo.com
+@password = root
+
+### Iniciar sesión
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Consultar la sesión iniciada
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.access_token}}

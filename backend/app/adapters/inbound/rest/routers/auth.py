@@ -1,11 +1,13 @@
 """Rutas de autenticación con cuentas locales de demo."""
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, SecretStr
-from sqlalchemy import func, select
-from app.security.auth import Actor, Credentials, emitir_sesion, revocar_sesion, verify_password
+from app.adapters.outbound.identidad_postgres import IdentidadPostgres, PasswordScrypt
+from app.application.identidad import CredencialesInvalidas, ServicioIdentidad
+from app.security.auth import Actor, Credentials
 from app.security.auth import DbSession
-from app.security.models import Usuario
 
 router = APIRouter(prefix="/auth", tags=["autenticación"])
 
@@ -15,21 +17,45 @@ class Login(BaseModel):
     password: SecretStr
 
 
+class CambioPassword(BaseModel):
+    password_actual: SecretStr
+    password_nueva: SecretStr
+
+
+def obtener_identidad(session: DbSession) -> ServicioIdentidad:
+    return ServicioIdentidad(IdentidadPostgres(session), PasswordScrypt())
+
+
+IdentidadDep = Annotated[ServicioIdentidad, Depends(obtener_identidad)]
+
+
 @router.post("/login")
-def login(datos: Login, session: DbSession) -> dict[str, str | int]:
-    user = session.scalar(select(Usuario).where(func.lower(Usuario.email) == str(datos.email).lower()))
-    if user is None or not user.activo or not verify_password(datos.password.get_secret_value(), user.password_hash):
-        raise HTTPException(status_code=401, detail="Credenciales incorrectas")
-    return {"access_token": emitir_sesion(user.empleado_id, session), "token_type": "bearer", "expires_in": 2700}
+def login(datos: Login, identidad: IdentidadDep) -> dict[str, str | int]:
+    try:
+        token = identidad.login(str(datos.email), datos.password.get_secret_value())
+    except CredencialesInvalidas as exc:
+        raise HTTPException(status_code=401, detail="Credenciales incorrectas") from exc
+    return {"access_token": token, "token_type": "bearer", "expires_in": 2700}
 
 
 @router.get("/me")
-def me(actor: Actor) -> dict[str, str]:
+def me(actor: Actor) -> dict[str, str | bool]:
     return actor
 
 
+@router.post("/cambiar-password", status_code=204)
+def cambiar_password(datos: CambioPassword, actor: Actor, identidad: IdentidadDep) -> None:
+    try:
+        identidad.cambiar_password(str(actor["empleado_id"]), datos.password_actual.get_secret_value(),
+                                   datos.password_nueva.get_secret_value())
+    except CredencialesInvalidas as exc:
+        raise HTTPException(status_code=401, detail="Credenciales incorrectas") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.post("/logout", status_code=204)
-def logout(actor: Actor, credentials: Credentials, session: DbSession) -> None:
+def logout(actor: Actor, credentials: Credentials, identidad: IdentidadDep) -> None:
     del actor
     if credentials is not None:
-        revocar_sesion(credentials.credentials, session)
+        identidad.logout(credentials.credentials)

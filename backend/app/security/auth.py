@@ -43,7 +43,7 @@ def verify_password(password: str, encoded: str) -> bool:
         return False
 
 
-def actor_actual(credentials: Credentials, session: DbSession) -> dict[str, str]:
+def actor_actual(credentials: Credentials, session: DbSession) -> dict[str, str | bool]:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Autenticación requerida")
     row = session.scalar(
@@ -56,10 +56,20 @@ def actor_actual(credentials: Credentials, session: DbSession) -> dict[str, str]
     user = session.get(Usuario, row.empleado_id) if row else None
     if row is None or user is None or not user.activo:
         raise HTTPException(status_code=401, detail="Sesión no válida o caducada")
-    return {"empleado_id": user.empleado_id, "email": user.email, "rol": user.rol}
+    return {"empleado_id": user.empleado_id, "email": user.email, "rol": user.rol,
+            "primer_acceso": user.primer_acceso}
 
 
-Actor = Annotated[dict[str, str], Depends(actor_actual)]
+Actor = Annotated[dict[str, str | bool], Depends(actor_actual)]
+
+
+def actor_habilitado(actor: Actor) -> dict[str, str | bool]:
+    if actor["primer_acceso"]:
+        raise HTTPException(status_code=403, detail="Debe cambiar la contraseña inicial")
+    return actor
+
+
+ActorHabilitado = Annotated[dict[str, str | bool], Depends(actor_habilitado)]
 
 
 def emitir_sesion(empleado_id: str, session: Session) -> str:

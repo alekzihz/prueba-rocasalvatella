@@ -5,15 +5,16 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.adapters.inbound.rest.limite_carga import LimiteCarga
 from app.adapters.inbound.rest.routers import (
     asistente,
     auth,
     contratos,
+    documentos,
     proveedores,
     solicitudes,
 )
 from brezo_mcp.servidor import BloqueoSinAutenticacion, crear_servidor
-from app.security.database import inicializar_esquema
 
 
 def crear_aplicacion() -> FastAPI:
@@ -22,15 +23,16 @@ def crear_aplicacion() -> FastAPI:
 
     @asynccontextmanager
     async def ciclo_vida(_: FastAPI) -> AsyncIterator[None]:
-        inicializar_esquema()
         async with servidor_mcp.session_manager.run():
             yield
 
     aplicacion = FastAPI(title="Backend de compras", lifespan=ciclo_vida)
+    aplicacion.add_middleware(LimiteCarga)
     aplicacion.include_router(auth.router, prefix="/api/v1")
     aplicacion.include_router(proveedores.router, prefix="/api/v1")
     aplicacion.include_router(solicitudes.router, prefix="/api/v1")
     aplicacion.include_router(contratos.router, prefix="/api/v1")
+    aplicacion.include_router(documentos.router, prefix="/api/v1")
     aplicacion.include_router(asistente.router, prefix="/api/v1")
 
     @aplicacion.get("/salud", tags=["sistema"])

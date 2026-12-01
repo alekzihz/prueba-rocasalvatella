@@ -51,7 +51,7 @@ class TestIngestaRAG(unittest.TestCase):
         self.almacen = AlmacenLocalRAG(Path(self.directorio.name) / "data")
         self.procesador = ProcesadorFalso()
         self.repositorio = RepositorioFalso()
-        self.servicio = ServicioRAG(Permisos(), self.procesador, self.almacen, self.repositorio)
+        self.servicio = ServicioRAG(Permisos(), self.procesador, self.almacen, self.repositorio, dimension=384)
         self.actor = Actor("E-03", "comprador")
 
     def test_ingesta_duplicada_reutiliza_archivo_y_conserva_procedencia(self) -> None:
@@ -66,7 +66,7 @@ class TestIngestaRAG(unittest.TestCase):
         self.assertEqual(len(list((Path(self.directorio.name) / "data" / "contratos").glob("*.pdf"))), 1)
 
     def test_denegacion_no_procesa_ni_escribe(self) -> None:
-        servicio = ServicioRAG(Permisos(False), self.procesador, self.almacen, self.repositorio)
+        servicio = ServicioRAG(Permisos(False), self.procesador, self.almacen, self.repositorio, dimension=384)
         with self.assertRaises(PermissionError):
             servicio.ingestar(self.actor, tipo="contrato", nombre="a.pdf", contenido=b"%PDF-1.4")
         self.assertEqual(self.procesador.llamadas, 0)
@@ -83,6 +83,17 @@ class TestIngestaRAG(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.servicio.buscar(Actor("E-01", "administrador"), consulta="política")
         self.assertEqual(self.repositorio.busquedas, [])
+
+    def test_vector_de_dimension_incorrecta_no_se_guarda(self) -> None:
+        class ModeloIncorrecto(ProcesadorFalso):
+            def procesar(self, contenido: bytes) -> list[Fragmento]:
+                return [Fragmento(1, 0, "texto", (1.0, 0.0))]
+
+        servicio = ServicioRAG(Permisos(), ModeloIncorrecto(), self.almacen, self.repositorio, dimension=384)
+        with self.assertRaises(ValueError):
+            servicio.ingestar(self.actor, tipo="politica", nombre="a.pdf", contenido=b"%PDF-1.4")
+        self.assertFalse((Path(self.directorio.name) / "data").exists())
+        self.assertEqual(self.repositorio.documentos, {})
 
 
 if __name__ == "__main__":
