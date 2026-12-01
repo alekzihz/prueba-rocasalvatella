@@ -39,10 +39,11 @@ desde esta rama salvo indicación explícita.
 ## Skill de implementación React
 
 Para cualquier implementación, revisión o refactor de React/Next.js se debe
-aplicar `react-best-practices` de Vercel:
+aplicar la skill local `vercel-react-best-practices` de Vercel:
 
-- Fuente: <https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices>
-- `SKILL.md`: <https://raw.githubusercontent.com/vercel-labs/agent-skills/main/skills/react-best-practices/SKILL.md>
+- `SKILL.md`: `.agents/skills/vercel-react-best-practices/SKILL.md`
+- Fuente de instalación: `vercel-labs/agent-skills@vercel-react-best-practices`
+- Reinstalación desde este worktree: `npx skills add vercel-labs/agent-skills@vercel-react-best-practices`
 
 Consultar las reglas específicas relevantes antes de escribir código. Dar
 prioridad a evitar waterfalls, reducir el bundle, paralelizar operaciones
