@@ -32,6 +32,9 @@ class RepositorioFalso:
     def obtener(self, documento_id):
         return next((d for d in self.documentos.values() if d.id == documento_id), None)
 
+    def listar(self):
+        return list(self.documentos.values())
+
 
 class RagFalso:
     def __init__(self):
@@ -83,6 +86,20 @@ class TestDocumentos(unittest.TestCase):
             self.actor["email"] = "responsable@brezo.com"
             self.assertEqual(cliente.post('/api/v1/documentos/1/indexar').json()['estado'], 'indexado')
             self.assertEqual(len(self.rag.llamadas), 1)
+
+    def test_listado_solo_responsable(self):
+        with TestClient(self.app) as cliente:
+            self.repo.documentos["a" * 64] = DocumentoAlmacenado(
+                1, "contrato", "contrato.pdf", "a" * 64, "contratos/a.pdf"
+            )
+            self.repo.documentos["b" * 64] = DocumentoAlmacenado(
+                2, "politica", "politica.pdf", "b" * 64, "politicas/b.pdf"
+            )
+            respuesta = cliente.get("/api/v1/documentos")
+            self.assertEqual(respuesta.status_code, 200)
+            self.assertEqual([d["tipo"] for d in respuesta.json()], ["contrato", "politica"])
+            self.actor["rol"] = "comprador"
+            self.assertEqual(cliente.get("/api/v1/documentos").status_code, 403)
 
     def test_pdf_corrupto_no_se_guarda(self):
         with TestClient(self.app) as cliente:

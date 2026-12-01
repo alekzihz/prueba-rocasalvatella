@@ -37,6 +37,7 @@ class ArchivosDocumentos(Protocol):
 class RepositorioDocumentos(Protocol):
     def guardar(self, actor: ActorDocumento, tipo: str, nombre: str, huella: str, ruta: str) -> DocumentoAlmacenado: ...
     def obtener(self, documento_id: int) -> DocumentoAlmacenado | None: ...
+    def listar(self) -> list[DocumentoAlmacenado]: ...
 
 
 class ServicioDocumentos:
@@ -64,3 +65,7 @@ class ServicioDocumentos:
         if documento is None:
             raise LookupError("Documento no encontrado")
         return documento, self._archivos.leer(documento.ruta, documento.huella)
+
+    def listar(self, actor: ActorDocumento) -> list[DocumentoAlmacenado]:
+        self._autorizador.autorizar(actor)
+        return self._repositorio.listar()
