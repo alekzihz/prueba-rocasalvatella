@@ -6,7 +6,7 @@ Plan de trabajo para la siguiente iteración. Los elementos marcados están term
 
 - [ ] Sincronizar las especificaciones aprobadas y revisar las instrucciones globales y locales; conservar los cambios de trabajo existentes.
 - [x] Actualizar las instrucciones del backend para consultar las skills `library-skills` y FastAPI cuando correspondan.
-- [x] Revisar el estado de PostgreSQL y del esquema antes de preparar migraciones: las tablas locales antiguas `documentos` y `fragmentos_documento` se eliminaron; el arranque ya no crea tablas automáticamente.
+- [x] Revisar el estado de PostgreSQL y del esquema antes de preparar migraciones: las tablas locales antiguas `documentos` y `fragmentos_documento` se eliminaron; Compose inicializa las tablas desde `backend/migrations/` solo en volúmenes nuevos.
 - [ ] Completar la separación hexagonal: Domain sin dependencias de infraestructura; Application define casos de uso y puertos; REST, MCP y adaptadores externos invocan esos casos de uso.
 
 ## 2. Identidad y primer acceso

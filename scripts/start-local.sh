@@ -46,7 +46,7 @@ PY
 printf 'Instalando dependencias fijadas del frontend...\n'
 npm ci --prefix "$FRONTEND_DIR"
 
-printf 'Iniciando PostgreSQL/pgvector...\n'
+printf 'Iniciando PostgreSQL/pgvector e inicializando tablas si el volumen es nuevo...\n'
 docker compose \
   --env-file "$INFRA_ENV" \
   --file "$COMPOSE_FILE" \

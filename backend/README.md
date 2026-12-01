@@ -69,10 +69,11 @@ Las peticiones aparecen como eventos JSON en los logs del proceso. Cada respuest
 
 No se registran cuerpos, cabeceras, parámetros de consulta, direcciones IP ni credenciales. El comando de arranque desactiva los access logs estándar de Uvicorn para evitar registrar URLs con parámetros de consulta. Si se requiere conservar los logs 30 días, configura ese plazo en el colector del entorno; el backend no aplica retención local.
 
-Aplica también `migrations/0006_uso_llm.sql` después de crear `conversaciones`
-para persistir el consumo observado. El dashboard no recibe prompts ni
-respuestas y marca como no disponibles los tokens o costes que Anthropic no
-informe.
+En una base nueva, `infraestructura-local/compose.yaml` monta todas las
+migraciones en orden y crea `uso_llm` después de `conversaciones`. En una base
+existente, aplica las migraciones pendientes de forma controlada antes de usar
+el dashboard. El dashboard no recibe prompts ni respuestas y marca como no
+disponibles los tokens o costes que Anthropic no informe.
 
 ### Prueba manual del ciclo documental
 

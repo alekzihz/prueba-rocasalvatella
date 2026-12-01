@@ -48,7 +48,7 @@ El script sincroniza el backend desde `backend/requirements.lock`, instala el fr
 | ERP mock | `http://127.0.0.1:8100` |
 | PostgreSQL | `127.0.0.1:5432` por defecto |
 
-Pulsa Ctrl+C para detener frontend, backend y ERP mock. PostgreSQL y el volumen persisten; para detener el contenedor sin borrar datos, ejecuta `docker compose --env-file infraestructura-local/.env -f infraestructura-local/compose.yaml down`. El lanzador no aplica migraciones ni seeds. El inventario del esquema declarado por las migraciones está en [docs/sdd/05-database.spec.md](docs/sdd/05-database.spec.md); revisa y aplica los SQL aparte antes de usar endpoints que requieran esas tablas.
+Pulsa Ctrl+C para detener frontend, backend y ERP mock. PostgreSQL y el volumen persisten; para detener el contenedor sin borrar datos, ejecuta `docker compose --env-file infraestructura-local/.env -f infraestructura-local/compose.yaml down`. Al crear un volumen nuevo, PostgreSQL ejecuta en orden las migraciones montadas desde `backend/migrations/`; los reinicios posteriores conservan las tablas y no vuelven a ejecutarlas. El inventario del esquema declarado por las migraciones está en [docs/sdd/05-database.spec.md](docs/sdd/05-database.spec.md).
 
 ## Soluciones contempladas
 

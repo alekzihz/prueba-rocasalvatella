@@ -4,9 +4,12 @@
 
 El perfil de desarrollo local aprobado usa `scripts/start-local.sh` para sincronizar las dependencias del backend desde `backend/requirements.lock` y las del frontend desde `frontend/package-lock.json`, y después iniciar tres procesos locales: ERP mock en `127.0.0.1:8100`, backend en `127.0.0.1:8000` y frontend Vite en `127.0.0.1:5173`. El ERP mock reutiliza el entorno virtual del backend porque sus requisitos FastAPI/Uvicorn están cubiertos por el lock existente; no se modifica su implementación ni sus datos.
 
-PostgreSQL/pgvector es el único servicio del Compose local, definido en `infraestructura-local/compose.yaml` con la imagen `pgvector/pgvector:pg16`. El puerto se publica solo en loopback, el volumen conserva los datos y el healthcheck comprueba disponibilidad. Compose obtiene `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_PORT` de `infraestructura-local/.env`, cuyo ejemplo versionado no contiene secretos. Backend y ERP/frontend siguen siendo procesos locales, no contenedores.
+PostgreSQL/pgvector es el único servicio del Compose local, definido en `infraestructura-local/compose.yaml` con la imagen `pgvector/pgvector:pg16`. El puerto se publica solo en loopback, el volumen conserva los datos y el healthcheck comprueba disponibilidad. Compose obtiene `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_PORT` de `infraestructura-local/.env`, cuyo ejemplo versionado no contiene secretos. En un volumen nuevo monta `backend/migrations/` como `/docker-entrypoint-initdb.d` para crear en orden la extensión, tablas, índices y restricciones. Backend y ERP/frontend siguen siendo procesos locales, no contenedores.
 
-El arranque no aplica migraciones, no carga seeds y no elimina volúmenes. Las migraciones se ejecutan deliberadamente aparte, tras revisar la base de destino. Al terminar el script se detienen los tres procesos de aplicación; PostgreSQL y su volumen permanecen activos. No se monta un directorio de inicialización de PostgreSQL, para evitar ejecutar migraciones sobre una base existente.
+El arranque no carga seeds ni elimina volúmenes. PostgreSQL ejecuta las
+migraciones automáticamente solo cuando inicializa un volumen nuevo; un volumen
+existente no se modifica ni repite SQL. Al terminar el script se detienen los
+tres procesos de aplicación; PostgreSQL y su volumen permanecen activos.
 
 La arquitectura de despliegue sigue siendo una propuesta independiente: aplicación contenerizada con FastAPI/MCP, red interna y empaquetado frontend están pendientes. IaC adicional solo se añade si aparece una necesidad real.
 
@@ -15,7 +18,7 @@ La arquitectura de despliegue sigue siendo una propuesta independiente: aplicaci
 - El lanzador falla con instrucciones claras si faltan `uv`, Node/npm, `curl`, Docker Compose o `backend/.env`; usa el lock de Python con hashes y `npm ci`, sin alterar manifiestos.
 - PostgreSQL informa estado saludable antes de iniciar las aplicaciones; el lanzador comprueba `/salud` del ERP y backend y la página raíz de Vite antes de declarar los servicios disponibles.
 - Interrumpir el lanzador detiene solo los procesos que inició y conserva el contenedor y los datos de PostgreSQL.
-- Las tablas declaradas por las migraciones existentes se inventarían en [05-database.spec.md](05-database.spec.md); el arranque no afirma que esas migraciones se hayan aplicado a una instancia real.
+- Las tablas declaradas por las migraciones existentes se inventarían en [05-database.spec.md](05-database.spec.md); el arranque las aplica automáticamente solo al crear el volumen local por primera vez.
 
 ## Validación propuesta
 

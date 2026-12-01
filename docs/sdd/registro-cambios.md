@@ -1,5 +1,18 @@
 # Registro de aclaraciones de especificación
 
+## 2026-12-01 — Inicialización automática del esquema local
+
+El perfil local de PostgreSQL monta `backend/migrations/` en
+`/docker-entrypoint-initdb.d` para crear automáticamente la extensión vector,
+tablas, restricciones e índices cuando se inicializa un volumen nuevo. Los
+volúmenes existentes no vuelven a ejecutar SQL ni se eliminan; los seeds siguen
+fuera del arranque.
+
+**Archivos afectados:** [Compose local](../../infraestructura-local/compose.yaml),
+[arranque](../../scripts/start-local.sh), [infraestructura](07-infrastructure.spec.md),
+[datos](05-database.spec.md), [README](../../README.md) y
+[README backend](../../backend/README.md).
+
 ## 2026-12-01 — Frontend conectado a solicitudes ERP
 
 La pantalla de solicitudes deja de presentar fixtures como expedientes reales y

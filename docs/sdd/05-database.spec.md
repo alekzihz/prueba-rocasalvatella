@@ -19,7 +19,7 @@ La siguiente lista refleja los `CREATE TABLE` de `backend/migrations/` y los cam
 
 `0001_rag_pgvector.sql` también habilita la extensión `vector`; `0004_email_unico.sql` crea el índice único `usuarios_email_normalizado_unico` sobre `lower(email)`. Las migraciones no crean `contract_finding`, `ingestion_run` ni `purchase_request_link`; son entidades de diseño pendientes. Las entidades maestras de proveedores, empleados, sociedades, centros de coste y solicitudes pertenecen al ERP, no a esta base.
 
-La existencia de estos archivos no demuestra que una base local ya tenga el esquema aplicado. Compose no ejecuta migraciones ni seeds automáticamente. Revisar las precondiciones indicadas en los SQL antes de aplicarlos, especialmente en bases con datos existentes.
+La existencia de estos archivos no demuestra que una base local ya tenga el esquema aplicado. Compose ejecuta las migraciones montadas en `docker-entrypoint-initdb.d` únicamente al crear un volumen PostgreSQL nuevo; no las repite sobre volúmenes existentes ni carga seeds. Revisar las precondiciones indicadas en los SQL antes de aplicarlas a bases con datos existentes.
 
 | Tabla/entidad | Campos principales | Finalidad e invariantes |
 |---|---|---|
