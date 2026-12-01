@@ -1,6 +1,6 @@
 # Tareas de implementación del backend
 
-Plan de trabajo de la rama de desarrollo `feat/backend-identidad-rag`, cuyo código aún no está integrado en `main`. Los cambios aplicados en una base local no se presuponen en otros entornos. Los elementos marcados están terminados y verificados; una implementación parcial no cierra una tarea. La fuente de requisitos y criterios es [SDD](../docs/sdd/tasks.md), en particular [backend](../docs/sdd/02-backend.spec.md), [RAG](../docs/sdd/04-rag.spec.md), [datos](../docs/sdd/05-database.spec.md), [seguridad](../docs/sdd/06-security.spec.md) y [aceptación](../docs/sdd/acceptance.md).
+Plan de trabajo para la siguiente iteración. Los elementos marcados están terminados y verificados; una implementación parcial no cierra una tarea. La fuente de requisitos y criterios es [SDD](../docs/sdd/tasks.md), en particular [backend](../docs/sdd/02-backend.spec.md), [RAG](../docs/sdd/04-rag.spec.md), [datos](../docs/sdd/05-database.spec.md), [seguridad](../docs/sdd/06-security.spec.md) y [aceptación](../docs/sdd/acceptance.md).
 
 ## 1. Preparación y arquitectura
 
