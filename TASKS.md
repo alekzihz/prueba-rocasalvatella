@@ -1,0 +1,211 @@
+# Tareas frontend — Brezo Workspace
+
+## Estado actual
+
+- Rama: `frontend`.
+- Alcance activo: **GUI-only**, sin interacción con backend.
+- SDD canónico actualizado en el worktree principal:
+  `docs/sdd/03-frontend.spec.md`.
+- Skill instalada: `vercel-react-best-practices`.
+- Primera pantalla de subida PDF existente, todavía conectada a un servicio XHR
+  sustituida en esta tanda por una vista previa local sin XHR.
+- Tests actuales: 10 pasando.
+- Router y Zustand instalados con versiones exactas.
+- amCharts y Three.js siguen fuera de alcance.
+
+## Reglas de ejecución
+
+- Trabajar únicamente en este worktree y en la rama `frontend`.
+- No conectar el frontend al backend durante la fase GUI-only.
+- No mostrar datos demo como confirmados por ERP, RAG o backend.
+- No inventar porcentajes de subida, extracción o persistencia.
+- Mantener `reference/` como referencia estática.
+- Fijar todas las dependencias con versiones exactas.
+- Antes de crear o modificar archivos, comprobar `pwd`, `git status --short` y
+  `git branch --show-current`.
+- No hacer commits, pushes, merges ni PR sin autorización explícita.
+
+## Prioridades
+
+- **P0:** necesario para tener una aplicación GUI navegable.
+- **P1:** funcionalidades principales y calidad de la primera entrega.
+- **P2:** mejoras opcionales o integración futura.
+
+## Fase 0 — Especificación y preparación
+
+- [x] Revisar `AGENTS.md` y confirmar worktree/rama.
+- [x] Instalar `vercel-react-best-practices` para este proyecto.
+- [x] Corregir en `AGENTS.md` el nombre y la ruta local de la skill.
+- [x] Revisar SDD frontend y referencias Stitch.
+- [x] Actualizar `docs/sdd/03-frontend.spec.md` con alcance GUI-only,
+      arquitectura, estados, dependencias y aceptación.
+- [x] Crear este `TASKS.md` como backlog operativo.
+- [x] Ejecutar la suite actual: `npm test`.
+- [x] Ejecutar y registrar `npm run build` como baseline.
+
+## Fase 1 — Fundación GUI — P0
+
+### Routing y shell
+
+- [x] Evaluar e instalar React Router con versión exacta aprobada.
+- [x] Crear rutas para login, dashboard, contratos, política, inteligencia y
+      solicitudes.
+- [x] Crear `AppShell` común.
+- [x] Implementar sidebar expandible y colapsable.
+- [x] Implementar topbar, breadcrumbs, usuario, rol y estado demo de ERP.
+- [x] Añadir estado de ruta desconocida.
+
+### Design system
+
+- [ ] Centralizar tokens de color, tipografía, espaciado, radios y motion.
+- [x] Alinear la base CSS existente con `brezo-workspace-design-system.md`.
+- [ ] Completar componentes base: botones, inputs, cards, badges, tabs, tablas,
+      modal, drawer, toast y estados de carga/error/vacío.
+- [x] Añadir focus visible y `prefers-reduced-motion`.
+- [x] Añadir responsive inicial para shell, dashboard y páginas demo.
+
+### Fixtures y modo demo
+
+- [x] Crear fixtures locales para contratos, solicitudes, política, asistente y
+      dashboard.
+- [x] Crear datos demo tipados y stores de autenticación/UI.
+- [x] Añadir indicadores visibles `Datos de demostración`.
+- [x] Añadir selector demo de solicitante, comprador y legal.
+- [ ] Crear guardia de desarrollo que detecte llamadas de red no autorizadas.
+- [x] Desconectar `uploadContract` de la primera fase sin eliminar el contrato
+      de servicio futuro.
+
+## Fase 2 — Login y contratos — P0
+
+### Login
+
+- [x] Implementar pantalla basada en `acceso-corporativo.html`.
+- [x] Implementar validación local y estado de error.
+- [x] Implementar sesión demo en memoria.
+- [x] Implementar logout y protección visual de rutas.
+- [x] Cubrir variantes por rol sin presentarlas como autorización real.
+
+### Gestión de contratos
+
+- [x] Implementar listado basado en `gestion-de-contratos.html`.
+- [ ] Completar búsqueda, filtros y estados vacíos.
+- [x] Implementar `/contratos/nuevo` dentro del shell.
+- [x] Mantener validación local de PDF.
+- [x] Sustituir progreso XHR por estados demo sin porcentajes inventados.
+- [x] Implementar estados `selected`, `processing` y `error`.
+- [ ] Añadir estado explícito `backend-unavailable`.
+- [x] Implementar detalle basado en `detalle-contrato-ctr-2026-041.html`.
+- [x] Mostrar extracción demo y estado no confirmado.
+- [ ] Completar campos ausentes, errores OCR y evidencias.
+- [ ] Aplicar visibilidad demo de campos reservados por rol.
+
+## Fase 3 — Compras y solicitudes — P1
+
+- [ ] Implementar listado basado en `solicitudes-de-compra.html`.
+- [ ] Implementar tabs locales por estado.
+- [ ] Implementar detalle y línea temporal de aprobaciones.
+- [ ] Implementar formulario local de solicitud.
+- [ ] Implementar búsqueda demo de proveedor.
+- [ ] Implementar selección demo de sociedad y centro de coste.
+- [ ] Implementar evaluación visual de aprobaciones requeridas.
+- [ ] Implementar resumen previo a confirmar.
+- [ ] Implementar diálogo de confirmación explícita.
+- [ ] Finalizar la mutación demo en `blocked-no-backend`.
+- [ ] No mostrar registro real, aprobación real ni cambio de ERP.
+
+## Fase 4 — Política y asistentes — P1
+
+### Política
+
+- [ ] Implementar visor basado en `politica-de-compras.html`.
+- [ ] Implementar paginación y metadatos demo.
+- [ ] Implementar secciones y pilares de cumplimiento.
+- [ ] Implementar estados de documento ausente/no disponible.
+
+### Asistente documental
+
+- [ ] Implementar pantalla basada en `brezo-intelligence-consultar.html`.
+- [ ] Implementar historial local y nueva consulta.
+- [ ] Implementar mensajes demo y estado de procesamiento.
+- [ ] Implementar citas con documento y página.
+- [ ] Implementar `no-evidence`, `forbidden` y `error`.
+- [ ] Aplicar restricciones de visibilidad por rol en fixtures.
+
+### Agente de solicitudes
+
+- [ ] Implementar pantalla basada en `brezo-intelligence-gestionar.html`.
+- [ ] Separar el flujo guiado del chat documental.
+- [ ] Implementar pasos de proveedor, necesidad, importe, periodicidad,
+      sociedad y centro de coste.
+- [ ] Implementar validación local y resumen.
+- [ ] Implementar confirmación pendiente sin mutación real.
+
+## Fase 5 — Dashboard y visualizaciones — P1
+
+- [x] Implementar dashboard basado en `control-operativo.html`.
+- [x] Implementar KPIs con fixtures marcadas como demo.
+- [x] Implementar accesos rápidos.
+- [x] Implementar solicitudes recientes.
+- [x] Implementar contratos próximos a vencer.
+- [ ] Decidir si se incorpora amCharts 5.
+- [ ] Si se incorpora, cargarlo solo en el chunk del dashboard.
+- [ ] Implementar gráfico de solicitudes por estado.
+- [ ] Implementar gráfico de vencimientos.
+- [ ] Cubrir estados sin datos y error visual.
+
+## Fase 6 — Calidad y cierre GUI — P1
+
+- [ ] Añadir tests de componentes.
+- [ ] Añadir tests de stores Zustand.
+- [ ] Añadir tests de routing y estados de rol.
+- [ ] Añadir tests de formularios y validaciones.
+- [ ] Añadir test que garantice ausencia de llamadas de red.
+- [ ] Añadir pruebas de accesibilidad básica.
+- [ ] Revisar responsive en las rutas principales.
+- [ ] Comparar visualmente con Stitch y `upload_pdf.png`.
+- [x] Ejecutar `npm test`.
+- [x] Ejecutar `npm run build`.
+- [ ] Revisar que no existan porcentajes ni éxitos backend ficticios.
+
+## Fase 7 — Three.js opcional — P2
+
+- [ ] Preparar spike aislado sin bloquear la aplicación.
+- [ ] Evaluar mapa 3D de módulos.
+- [ ] Evaluar flujo 3D de aprobaciones.
+- [ ] Medir bundle, tiempo de carga y rendimiento.
+- [ ] Aplicar lazy loading y `prefers-reduced-motion`.
+- [ ] Decidir inclusión o descarte antes de añadirlo al dashboard.
+
+## Fase 8 — Integración backend futura — P2
+
+- [ ] Aprobar contratos REST de autenticación y sesión.
+- [ ] Aprobar contratos de contratos, extracción y evidencias.
+- [ ] Aprobar contratos de política y RAG.
+- [ ] Aprobar contratos de proveedores y solicitudes.
+- [ ] Aprobar confirmación, idempotencia y estados ambiguos.
+- [ ] Sustituir adaptadores demo por adaptadores API.
+- [ ] Añadir TanStack Query u otra solución de estado remoto aprobada.
+- [ ] Integrar autenticación real sin guardar credenciales en `localStorage`.
+- [ ] Añadir manejo de `401`, `403`, `404`, `409`, `422`, `503` y timeout.
+- [ ] Añadir E2E contra backend controlado.
+- [ ] Verificar que la autorización efectiva permanece en backend.
+
+## Definición de terminado de la fase GUI-only
+
+- [ ] Todas las rutas previstas son navegables.
+- [ ] No se realiza ninguna llamada de red.
+- [ ] Los fixtures están claramente marcados como demo.
+- [ ] Login, contratos, política, asistentes, solicitudes y dashboard tienen
+      estados principales representados.
+- [ ] El rol demo no se presenta como autorización real.
+- [ ] No hay porcentajes de progreso inventados.
+- [ ] No hay confirmaciones ficticias de ERP o backend.
+- [ ] Las mutaciones terminan en estado bloqueado por falta de backend.
+- [ ] La interfaz es usable con teclado y responsive.
+- [ ] `npm test` y `npm run build` pasan.
+
+## Siguiente tarea recomendada
+
+Implementar la Fase 1: router, `AppShell`, tokens visuales, componentes base,
+fixtures y modo demo. No comenzar todavía con amCharts, Three.js ni integración
+API.
