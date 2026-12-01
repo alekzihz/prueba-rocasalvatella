@@ -1,0 +1,542 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control operativo — Brezo Workspace</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#171D1B',
+        'on-background': '#F1F3EE',
+        'surface': '#222B27',
+        'on-surface': '#F1F3EE',
+        'surface-elevated': '#2C3631',
+        'on-surface-elevated': '#F1F3EE',
+        'surface-hover': '#323D37',
+        'border': '#39443E',
+        'border-subtle': '#2D3732',
+        'text-primary': '#F1F3EE',
+        'text-secondary': '#A4ADA7',
+        'text-muted': '#959F99',
+        'primary': '#A4B5A0',
+        'on-primary': '#171D1B',
+        'primary-hover': '#B4C4B0',
+        'primary-muted': '#2A352E',
+        'on-primary-muted': '#A4B5A0',
+        'secondary': '#708B79',
+        'on-secondary': '#171D1B',
+        'ai-accent': '#B2A0B7',
+        'on-ai-accent': '#171D1B',
+        'ai-surface': '#29262E',
+        'on-ai-surface': '#F1F3EE',
+        'ai-border': '#3F3A47',
+        'success': '#86B59A',
+        'on-success': '#171D1B',
+        'success-surface': '#1E2C25',
+        'warning': '#D4B477',
+        'on-warning': '#171D1B',
+        'warning-surface': '#2E281D',
+        'error': '#CE8D8D',
+        'on-error': '#171D1B',
+        'error-surface': '#2E2020',
+        'info': '#8FA9C5',
+        'on-info': '#171D1B',
+        'info-surface': '#1F2832',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'interactive': '150ms',
+        'panel-transition': '220ms',
+      },
+      transitionDelay: {
+        'interactive': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'interactive': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400;500&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- amCharts 5 -->
+  <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+  <script src="https://cdn.amcharts.com/lib/5/percent.js"></script>
+  <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+  <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+  <style>
+    .sidebar-collapsed { width: 68px !important; }
+    .sidebar-collapsed .nav-label,
+    .sidebar-collapsed .brand-text,
+    .sidebar-collapsed .sidebar-footer-text { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-text-primary font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Collapsible Left Sidebar -->
+    <aside id="sidebar" class="w-60 shrink-0 min-h-[1024px] bg-surface border-r border-border flex flex-col justify-between transition-[width] duration-panel-transition ease-panel-transition" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand + Collapse Toggle -->
+        <div class="h-14 px-md border-b border-border flex items-center justify-between gap-sm">
+          <a href="../dashboard/ControlOperativo.html" class="flex items-center gap-sm min-w-0">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" class="shrink-0" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="7" fill="#2C3631" stroke="#39443E" stroke-width="1.5"></rect>
+              <path d="M8 9H15.5C17.433 9 19 10.567 19 12.5C19 13.7 18.4 14.75 17.5 15.35C18.65 15.95 19.5 17.1 19.5 18.5C19.5 20.433 17.933 22 16 22H8V9Z" stroke="#A4B5A0" stroke-width="1.6" stroke-linejoin="round"></path>
+              <path d="M8 15.5H16" stroke="#708B79" stroke-width="1.6"></path>
+            </svg>
+            <div class="brand-text flex flex-col min-w-0">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary truncate">Brezo Workspace</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-text-muted truncate">Brezo Logística S.A.</span>
+            </div>
+          </a>
+          <button id="sidebar-toggle" type="button" aria-label="Contraer menú lateral" class="p-1.5 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors duration-interactive">
+            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Navegación principal" class="p-sm flex flex-col gap-xs mt-sm">
+          <a href="../dashboard/ControlOperativo.html" aria-current="page" class="flex items-center gap-sm px-3 py-2 rounded bg-surface-elevated text-text-primary border border-border transition-colors duration-interactive">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 text-primary shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Inicio</span>
+          </a>
+          <a href="../contracts/GestionContratos.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated/60 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="file-text" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Contratos</span>
+          </a>
+          <a href="../purchasing-policy/PoliticaCompras.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated/60 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="shield-check" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Política de compras</span>
+          </a>
+          <a href="../ai-assistant-query/AsistenteConsultar.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-ai-surface/70 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="sparkles" class="w-4 h-4 text-ai-accent shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Asistente IA</span>
+          </a>
+          <a href="../purchase-requests/SolicitudesCompra.html" class="flex items-center gap-sm px-3 py-2 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated/60 border border-transparent transition-colors duration-interactive">
+            <i data-lucide="clipboard-list" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+            <span data-design-text-token="label-lg" class="nav-label font-label text-label-lg">Solicitudes</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer -->
+      <div class="p-md border-t border-border-subtle">
+        <p data-design-text-token="mono-sm" class="sidebar-footer-text font-mono text-mono-sm text-text-muted">ERP · Conectado</p>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Navigation Bar -->
+      <header class="h-14 bg-surface border-b border-border px-lg flex items-center justify-between gap-md shrink-0">
+        <nav aria-label="Ruta de navegación" class="flex items-center gap-sm text-body-sm">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-muted">Brezo Workspace</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-text-muted" aria-hidden="true"></i>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-text-primary">Control operativo</span>
+        </nav>
+
+        <div class="flex items-center gap-md">
+          <div class="flex items-center gap-sm">
+            <div class="text-right hidden sm:block">
+              <p data-design-text-token="label-md" class="font-label text-label-md text-text-primary">Elena Navarro</p>
+              <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">elena.navarro@brezo-logistica.es</p>
+            </div>
+            <!-- Role Badge (no unrestricted role switcher) -->
+            <span data-component-id="badge-role" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded bg-primary-muted text-on-primary-muted border border-primary/30">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Comprador</span>
+            </span>
+          </div>
+          <div class="h-5 w-px bg-border" aria-hidden="true"></div>
+          <a href="../login/Login.html" class="inline-flex items-center gap-xs px-2.5 py-1.5 rounded text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors duration-interactive" title="Cerrar sesión">
+            <i data-lucide="log-out" class="w-4 h-4" aria-hidden="true"></i>
+            <span data-design-text-token="label-md" class="font-label text-label-md hidden md:inline">Cerrar sesión</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Workspace Content -->
+      <main class="flex-1 p-lg lg:p-xl flex flex-col gap-lg max-w-7xl w-full mx-auto">
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-end justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary">Control operativo</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">
+              Resumen de contratos y solicitudes visibles según tus permisos de Comprador.
+            </p>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">Última sincronización ERP: hace 4 min</span>
+        </div>
+
+        <!-- 4 Compact KPI Cards -->
+        <section aria-label="Indicadores clave" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md items-stretch">
+          <!-- KPI 1 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-lg p-md flex flex-col justify-between gap-sm h-full hover:border-secondary/60 transition-colors duration-interactive">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Contratos cargados</h2>
+              <i data-lucide="file-check-2" class="w-4 h-4 text-primary" aria-hidden="true"></i>
+            </header>
+            <div class="flex items-baseline justify-between gap-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary tabular-nums">128</p>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">96% extraídos</span>
+            </div>
+          </article>
+
+          <!-- KPI 2 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-lg p-md flex flex-col justify-between gap-sm h-full hover:border-secondary/60 transition-colors duration-interactive">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Solicitudes de compra</h2>
+              <i data-lucide="clipboard-list" class="w-4 h-4 text-info" aria-hidden="true"></i>
+            </header>
+            <div class="flex items-baseline justify-between gap-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary tabular-nums">46</p>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-secondary">Q4 2026</span>
+            </div>
+          </article>
+
+          <!-- KPI 3 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-lg p-md flex flex-col justify-between gap-sm h-full hover:border-secondary/60 transition-colors duration-interactive">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Solicitudes pendientes</h2>
+              <i data-lucide="clock" class="w-4 h-4 text-warning" aria-hidden="true"></i>
+            </header>
+            <div class="flex items-baseline justify-between gap-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary tabular-nums">11</p>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-warning">4 requieren acción</span>
+            </div>
+          </article>
+
+          <!-- KPI 4 -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-lg p-md flex flex-col justify-between gap-sm h-full hover:border-secondary/60 transition-colors duration-interactive">
+            <header class="flex items-center justify-between gap-sm">
+              <h2 data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Solicitudes aprobadas</h2>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-success" aria-hidden="true"></i>
+            </header>
+            <div class="flex items-baseline justify-between gap-sm">
+              <p data-design-text-token="headline-lg" class="font-headline text-headline-lg text-text-primary tabular-nums">31</p>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">67,4% del total</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Quick Access Actions -->
+        <section aria-label="Accesos rápidos" class="grid grid-cols-1 md:grid-cols-3 gap-md">
+          <a href="../contracts/GestionContratos.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface border border-border rounded-lg p-md flex items-center gap-md hover:bg-surface-elevated hover:border-secondary transition-colors duration-interactive">
+            <div class="w-10 h-10 rounded bg-surface-elevated border border-border flex items-center justify-center shrink-0">
+              <i data-lucide="file-up" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Subir contrato</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Ingesta PDF y extracción IA</span>
+            </div>
+          </a>
+
+          <a href="../ai-assistant-query/AsistenteConsultar.html" data-component-id="card-interactive-ai" data-component-type="card" data-component-variant="interactive" class="bg-ai-surface border border-ai-border rounded-lg p-md flex items-center gap-md hover:border-ai-accent transition-colors duration-interactive">
+            <div class="w-10 h-10 rounded bg-surface-elevated border border-ai-border flex items-center justify-center shrink-0">
+              <i data-lucide="sparkles" class="w-5 h-5 text-ai-accent" aria-hidden="true"></i>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-ai-surface">Consultar asistente</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Brezo Intelligence</span>
+            </div>
+          </a>
+
+          <a href="../ai-assistant-manage/AsistenteGestionar.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="bg-surface border border-border rounded-lg p-md flex items-center gap-md hover:bg-surface-elevated hover:border-secondary transition-colors duration-interactive">
+            <div class="w-10 h-10 rounded bg-surface-elevated border border-border flex items-center justify-center shrink-0">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-primary" aria-hidden="true"></i>
+            </div>
+            <div class="flex flex-col">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-text-primary">Crear solicitud</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Alta guiada en ERP</span>
+            </div>
+          </a>
+        </section>
+
+        <!-- Two Principal Charts (amCharts 5) -->
+        <section aria-label="Analítica operativa" class="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+          <!-- Donut Chart: Solicitudes por estado -->
+          <article class="bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-sm">
+              <div>
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-primary">Solicitudes de compra por estado</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Distribución del trimestre actual (46 expedientes)</p>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">amCharts 5</span>
+            </header>
+            <div id="chart-donut-status" class="w-full h-64"></div>
+          </article>
+
+          <!-- Column Chart: Próximos vencimientos de contratos -->
+          <article class="bg-surface border border-border rounded-lg p-lg flex flex-col gap-md">
+            <header class="flex items-center justify-between gap-sm">
+              <div>
+                <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-primary">Vencimientos de contratos</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-text-secondary">Contratos con fecha de fin en los próximos 6 meses</p>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-text-muted">Dic 2026 – May 2027</span>
+            </header>
+            <div id="chart-column-expirations" class="w-full h-64"></div>
+          </article>
+        </section>
+
+        <!-- Recent Requests Table -->
+        <section aria-label="Solicitudes recientes" class="flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-md">
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-text-primary">Solicitudes recientes</h2>
+            <a href="../purchase-requests/SolicitudesCompra.html" class="inline-flex items-center gap-xs text-label-md text-primary hover:text-primary-hover transition-colors duration-interactive">
+              <span data-design-text-token="label-md">Ver todas las solicitudes</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" aria-hidden="true"></i>
+            </a>
+          </div>
+
+          <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="bg-surface border border-border rounded-lg overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-surface-elevated border-b border-border">
+                  <tr>
+                    <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">ID ERP</span></th>
+                    <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Proveedor</span></th>
+                    <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Descripción</span></th>
+                    <th scope="col" class="px-md py-3 text-right"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Importe</span></th>
+                    <th scope="col" class="px-md py-3"><span data-design-text-token="label-md" class="font-label text-label-md text-text-secondary">Estado</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                  <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                    <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">SOL-2026-892</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Flota Eléctrica Levante S.L.</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">Renovación renting 12 furgonetas reparto urbano</span></td>
+                    <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">64.800,00 €</span></td>
+                    <td class="px-md py-3">
+                      <span data-component-id="badge-warning" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-warning-surface text-warning border border-warning/30">
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Pendiente</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                    <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">SOL-2026-891</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Sistemas SGA Iberia S.A.</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">Licencias anuales módulo trazabilidad hub Zaragoza</span></td>
+                    <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">28.450,00 €</span></td>
+                    <td class="px-md py-3">
+                      <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-success-surface text-success border border-success/30">
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Aprobada</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                    <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">SOL-2026-889</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Embalajes Sostenibles Norte</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">Suministro palets reciclados Q1 2027</span></td>
+                    <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">14.200,00 €</span></td>
+                    <td class="px-md py-3">
+                      <span data-component-id="badge-info" data-component-type="badge" data-component-variant="info" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-info-surface text-info border border-info/30">
+                        <span data-design-text-token="label-md" class="font-label text-label-md">En revisión</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-elevated/60 transition-colors duration-interactive">
+                    <td class="px-md py-3"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-primary tabular-nums">SOL-2026-885</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-primary">Consultoría Aduanera Sur</span></td>
+                    <td class="px-md py-3"><span data-design-text-token="body-md" class="font-body text-body-md text-text-secondary">Auditoría despacho puerto de Algeciras</span></td>
+                    <td class="px-md py-3 text-right"><span data-design-text-token="mono-md" class="font-mono text-mono-md text-text-primary tabular-nums">9.600,00 €</span></td>
+                    <td class="px-md py-3">
+                      <span data-component-id="badge-error" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-xs px-2.5 py-1 rounded bg-error-surface text-error border border-error/30">
+                        <span data-design-text-token="label-md" class="font-label text-label-md">Rechazada</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('sidebar-toggle');
+      toggleBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('sidebar-collapsed');
+      });
+
+      // amCharts 5: Donut Chart (Solicitudes por estado)
+      am5.ready(function() {
+        var rootDonut = am5.Root.new("chart-donut-status");
+        rootDonut.setThemes([am5themes_Animated.new(rootDonut)]);
+
+        var donutChart = rootDonut.container.children.push(
+          am5percent.PieChart.new(rootDonut, {
+            innerRadius: am5.percent(62),
+            layout: rootDonut.verticalLayout
+          })
+        );
+
+        var donutSeries = donutChart.series.push(
+          am5percent.PieSeries.new(rootDonut, {
+            valueField: "value",
+            categoryField: "category"
+          })
+        );
+
+        donutSeries.get("colors").set("colors", [
+          am5.color("#86B59A"),
+          am5.color("#D4B477"),
+          am5.color("#8FA9C5"),
+          am5.color("#CE8D8D")
+        ]);
+
+        donutSeries.slices.template.setAll({
+          stroke: am5.color("#222B27"),
+          strokeWidth: 2
+        });
+
+        donutSeries.labels.template.setAll({
+          fill: am5.color("#A4ADA7"),
+          fontSize: 12,
+          fontFamily: "Inter"
+        });
+
+        donutSeries.ticks.template.setAll({
+          stroke: am5.color("#39443E")
+        });
+
+        donutSeries.data.setAll([
+          { category: "Aprobadas", value: 31 },
+          { category: "Pendientes", value: 11 },
+          { category: "En revisión", value: 2 },
+          { category: "Rechazadas", value: 2 }
+        ]);
+
+        donutSeries.appear(800, 100);
+
+        // amCharts 5: Column Chart (Próximos vencimientos de contratos)
+        var rootCol = am5.Root.new("chart-column-expirations");
+        rootCol.setThemes([am5themes_Animated.new(rootCol)]);
+
+        var colChart = rootCol.container.children.push(
+          am5xy.XYChart.new(rootCol, {
+            panX: false,
+            panY: false,
+            wheelX: "none",
+            wheelY: "none"
+          })
+        );
+
+        var xRenderer = am5xy.AxisRendererX.new(rootCol, { minGridDistance: 30 });
+        xRenderer.labels.template.setAll({
+          fill: am5.color("#A4ADA7"),
+          fontSize: 12,
+          fontFamily: "Inter"
+        });
+        xRenderer.grid.template.setAll({ stroke: am5.color("#2D3732"), strokeOpacity: 0.5 });
+
+        var xAxis = colChart.xAxes.push(
+          am5xy.CategoryAxis.new(rootCol, {
+            categoryField: "month",
+            renderer: xRenderer
+          })
+        );
+
+        var yRenderer = am5xy.AxisRendererY.new(rootCol, {});
+        yRenderer.labels.template.setAll({
+          fill: am5.color("#A4ADA7"),
+          fontSize: 12,
+          fontFamily: "JetBrains Mono"
+        });
+        yRenderer.grid.template.setAll({ stroke: am5.color("#39443E"), strokeOpacity: 0.4 });
+
+        var yAxis = colChart.yAxes.push(
+          am5xy.ValueAxis.new(rootCol, {
+            min: 0,
+            renderer: yRenderer
+          })
+        );
+
+        var colSeries = colChart.series.push(
+          am5xy.ColumnSeries.new(rootCol, {
+            name: "Contratos",
+            xAxis: xAxis,
+            yAxis: yAxis,
+            valueYField: "count",
+            categoryXField: "month"
+          })
+        );
+
+        colSeries.columns.template.setAll({
+          cornerRadiusTL: 6,
+          cornerRadiusTR: 6,
+          fill: am5.color("#A4B5A0"),
+          strokeOpacity: 0,
+          width: am5.percent(55)
+        });
+
+        var expData = [
+          { month: "Dic", count: 4 },
+          { month: "Ene", count: 7 },
+          { month: "Feb", count: 3 },
+          { month: "Mar", count: 9 },
+          { month: "Abr", count: 5 },
+          { month: "May", count: 6 }
+        ];
+
+        xAxis.data.setAll(expData);
+        colSeries.data.setAll(expData);
+
+        colSeries.appear(800);
+        colChart.appear(800, 100);
+      });
+    });
+  </script>
+
+
+</body></html>
