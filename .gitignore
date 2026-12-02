@@ -5,4 +5,6 @@ usuarios.json
 contratos
 politica
 data/
+# Datos del frontend: código fuente versionado, no datos locales.
+!frontend/src/data/
 .env

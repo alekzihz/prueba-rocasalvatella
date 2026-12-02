@@ -10,8 +10,22 @@ COMPOSE_FILE="$ROOT_DIR/infraestructura-local/compose.yaml"
 INFRA_ENV="$ROOT_DIR/infraestructura-local/.env"
 BACKEND_ENV="$BACKEND_DIR/.env"
 BACKEND_VENV="$BACKEND_DIR/.venv"
-PYTHON="$BACKEND_VENV/bin/python"
-UVICORN="$BACKEND_VENV/bin/uvicorn"
+
+# Windows (Git Bash/MSYS2/Cygwin): el venv usa Scripts/ y ejecutables .exe.
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    IS_WINDOWS=1
+    VENV_BIN="$BACKEND_VENV/Scripts"
+    EXE_SUFFIX=".exe"
+    ;;
+  *)
+    IS_WINDOWS=0
+    VENV_BIN="$BACKEND_VENV/bin"
+    EXE_SUFFIX=""
+    ;;
+esac
+PYTHON="$VENV_BIN/python$EXE_SUFFIX"
+UVICORN="$VENV_BIN/uvicorn$EXE_SUFFIX"
 
 fail() {
   printf 'Error: %s\n' "$*" >&2
@@ -28,10 +42,48 @@ docker compose version >/dev/null 2>&1 || fail "Se necesita Docker Compose v2."
 [[ -f "$BACKEND_DIR/requirements.lock" ]] || fail "No se encontró backend/requirements.lock."
 [[ -f "$FRONTEND_DIR/package-lock.json" ]] || fail "No se encontró frontend/package-lock.json."
 
-printf 'Sincronizando dependencias fijadas del backend...\n'
-uv venv "$BACKEND_VENV" --python 3.12.3
-uv pip sync --python "$PYTHON" --require-hashes "$BACKEND_DIR/requirements.lock"
+# Instalación incremental: tras instalar, se guarda la suma de control del lock
+# junto a las dependencias (dentro de .venv y node_modules). Si el lock no ha
+# cambiado y la marca existe, se omite la instalación. FORCE_INSTALL=1 la fuerza.
+lock_checksum() {
+  cksum <"$1"
+}
 
+dependencies_current() {
+  local lock_file="$1"
+  local stamp_file="$2"
+  [[ "${FORCE_INSTALL:-0}" != "1" ]] &&
+    [[ -f "$stamp_file" ]] &&
+    [[ "$(<"$stamp_file")" == "$(lock_checksum "$lock_file")" ]]
+}
+
+BACKEND_LOCK="$BACKEND_DIR/requirements.lock"
+BACKEND_STAMP="$BACKEND_VENV/.requirements.lock.cksum"
+FRONTEND_LOCK="$FRONTEND_DIR/package-lock.json"
+FRONTEND_STAMP="$FRONTEND_DIR/node_modules/.package-lock.json.cksum"
+
+printf 'Preparando el entorno del backend...\n'
+# Se reutiliza el venv si ya tiene la versión fijada; recrearlo en cada arranque
+# pregunta de forma interactiva y en Windows falla si algún archivo está en uso.
+if [[ -x "$PYTHON" ]] && [[ "$("$PYTHON" -c 'import platform; print(platform.python_version(), end="")' 2>/dev/null)" == "3.12.3" ]]; then
+  printf 'Reutilizando el entorno virtual existente (Python 3.12.3).\n'
+else
+  uv venv "$BACKEND_VENV" --python 3.12.3 --clear
+fi
+# El lock es universal (--universal): sus marcadores eligen los paquetes de cada
+# plataforma. Misma estrategia de índices con la que se generó (PyPI + índice CPU
+# de PyTorch); los hashes exigidos impiden instalar un paquete distinto del fijado.
+if dependencies_current "$BACKEND_LOCK" "$BACKEND_STAMP"; then
+  printf 'Dependencias del backend al día; se omite la instalación.\n'
+else
+  printf 'Sincronizando dependencias fijadas del backend...\n'
+  uv pip sync --python "$PYTHON" --require-hashes \
+    --index-strategy unsafe-best-match \
+    "$BACKEND_LOCK"
+  lock_checksum "$BACKEND_LOCK" >"$BACKEND_STAMP"
+fi
+
+# sys.stdout.write evita el "\r\n" final que print() emite en Windows.
 erp_api_key="$("$PYTHON" - "$BACKEND_ENV" <<'PY'
 import sys
 from dotenv import dotenv_values
@@ -39,14 +91,19 @@ from dotenv import dotenv_values
 api_key = dotenv_values(sys.argv[1]).get("ERP_API_KEY")
 if not api_key:
     raise SystemExit("Configura ERP_API_KEY en backend/.env.")
-print(api_key)
+sys.stdout.write(api_key)
 PY
 )" || fail "No se pudo leer ERP_API_KEY de backend/.env."
 
-printf 'Instalando dependencias fijadas del frontend...\n'
-npm ci --prefix "$FRONTEND_DIR"
+if dependencies_current "$FRONTEND_LOCK" "$FRONTEND_STAMP"; then
+  printf 'Dependencias del frontend al día; se omite la instalación.\n'
+else
+  printf 'Instalando dependencias fijadas del frontend...\n'
+  npm ci --prefix "$FRONTEND_DIR"
+  lock_checksum "$FRONTEND_LOCK" >"$FRONTEND_STAMP"
+fi
 
-printf 'Iniciando PostgreSQL/pgvector e inicializando tablas si el volumen es nuevo...\n'
+printf 'Iniciando PostgreSQL/pgvector y cargando backup.sql si el volumen es nuevo...\n'
 docker compose \
   --env-file "$INFRA_ENV" \
   --file "$COMPOSE_FILE" \
@@ -54,10 +111,23 @@ docker compose \
 
 pids=()
 
+# En Windows, kill solo detiene el proceso indicado; npm/vite y el vigilante
+# de --reload dejarían hijos huérfanos ocupando los puertos. taskkill /T
+# termina el árbol completo a partir del PID de Windows.
+stop_process() {
+  local pid="$1"
+  local winpid
+  if (( IS_WINDOWS )) && [[ -r "/proc/$pid/winpid" ]]; then
+    winpid="$(<"/proc/$pid/winpid")"
+    taskkill //T //F //PID "$winpid" >/dev/null 2>&1 || true
+  fi
+  kill "$pid" 2>/dev/null || true
+}
+
 cleanup() {
   local pid
   for pid in "${pids[@]}"; do
-    kill "$pid" 2>/dev/null || true
+    stop_process "$pid"
   done
   for pid in "${pids[@]}"; do
     wait "$pid" 2>/dev/null || true
@@ -85,13 +155,22 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Entorno mínimo del ERP mock. En Windows, Python necesita además SYSTEMROOT
+# (sockets) y las rutas temporales y de perfil del usuario.
+erp_env=("PATH=$PATH" "HOME=${HOME:-}" "ERP_API_KEY=$erp_api_key")
+if (( IS_WINDOWS )); then
+  for var in SYSTEMROOT WINDIR TEMP TMP USERPROFILE APPDATA LOCALAPPDATA; do
+    if [[ -n "${!var:-}" ]]; then
+      erp_env+=("$var=${!var}")
+    fi
+  done
+fi
+
 printf 'Iniciando ERP mock en http://127.0.0.1:8100 ...\n'
 (
   cd "$ROOT_DIR"
   exec env -i \
-    "PATH=$PATH" \
-    "HOME=${HOME:-}" \
-    "ERP_API_KEY=$erp_api_key" \
+    "${erp_env[@]}" \
     "$UVICORN" app:app --app-dir "$ERP_DIR" --host 127.0.0.1 --port 8100
 ) &
 erp_pid=$!
