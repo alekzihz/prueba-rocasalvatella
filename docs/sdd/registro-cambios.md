@@ -1,5 +1,60 @@
 # Registro de aclaraciones de especificación
 
+## 2026-12-02 — Integración RAG/ERP y estados de aprobación
+
+Se documenta la integración actual del dashboard conectado, el registro de uso
+LLM y la gestión de solicitudes con catálogos ERP. El asistente aplica la
+proyección por rol antes de RAG, permite a solicitantes consultar contratos sin
+exponer metadatos de fuente y bloquea consultas económicas reservadas. Los
+documentos recuperados siguen siendo datos no confiables aunque se delimiten
+con XML; las alertas de seguridad se validan y solo se muestran a responsable,
+por nombre de documento, sin hash ni reproducción de la instrucción.
+
+La interfaz documental reserva el visor PDF a los roles autorizados y muestra
+al solicitante los datos extraídos permitidos. El agente de compras carga
+proveedores y centros de coste mediante backend; el backend deriva el
+solicitante de la sesión y determina aprobaciones y estado. Para solicitudes
+superiores a 50.000 €, una aprobación parcial conserva el estado pendiente hasta
+que consten comprador y legal; la lista y el detalle reflejan ese estado incluso
+si el ERP devuelve un estado incoherente.
+
+**Archivos afectados:** [backend](02-backend.spec.md),
+[frontend](03-frontend.spec.md), [RAG](04-rag.spec.md),
+[aceptación](acceptance.md) y [tareas](tasks.md).
+
+## 2026-12-02 — Visor PDF y nombres de documento en citas
+
+Se concreta el comportamiento de la interfaz documental conectado a los
+contratos REST existentes. Al seleccionar un contrato o una política, la ficha
+`/documentos/{id}` muestra el PDF original en la misma página cuando el actor
+autenticado está autorizado. El frontend obtiene el archivo mediante
+`GET /api/v1/documentos/{id}/archivo` con bearer en la cabecera y utiliza un
+visor integrado con PDF.js, cargado de forma diferida, para renderizar páginas
+y localizar texto sin poner credenciales en la URL. Los estados de carga, error
+y no autorización son explícitos y no se presenta una previsualización
+simulada como resultado real. Cuando la navegación procede de una cita, el
+visor salta a la página y resalta el fragmento encontrado; si no hay capa de
+texto o no existe coincidencia, informa de ello sin ocultar el PDF.
+
+El sombreado es una superposición visual calculada con PDF.js: se normalizan
+mayúsculas, tildes, espacios, saltos de línea y signos separadores, se busca el
+fragmento incluso cuando el chunk RAG empieza o termina a mitad de palabra y
+se colocan rectángulos amarillos semitransparentes sobre las cajas de texto
+coincidentes. El PDF original no se modifica ni se persiste una anotación.
+
+Las citas del asistente resuelven `documento_id` contra el catálogo
+`GET /api/v1/documentos/all` y muestran el nombre del documento junto a la
+página. El enlace mantiene `/documentos/{id}` y, si el catálogo no está
+disponible, la interfaz conserva `Documento {id}` como fallback. Documento,
+hash, página y fragmento siguen siendo la referencia trazable.
+
+**Archivos afectados:** [frontend SDD](03-frontend.spec.md),
+[aceptación](acceptance.md), [tareas](tasks.md),
+[tareas frontend](../../frontend/TASKS.md),
+[ficha documental](../../frontend/src/pages/DocumentDetailPage.tsx),
+[asistente](../../frontend/src/pages/AssistantPage.tsx) y
+[estilos](../../frontend/src/styles.css).
+
 ## 2026-12-01 — Inicialización automática del esquema local
 
 El perfil local de PostgreSQL monta `backend/migrations/` en

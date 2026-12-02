@@ -136,7 +136,7 @@ export function RequestsPage() {
       <div className="request-list-layout">
         <section className="panel-card table-card" aria-labelledby="requests-table-title">
           <div className="panel-heading request-list-heading">
-            <div><h2 id="requests-table-title">Expedientes</h2><span className="panel-meta">{loading ? 'Cargando desde el backend…' : `${visibleRequests.length} de ${requests.length} solicitudes`}</span></div>
+            <div><h2 id="requests-table-title">Expedientes</h2><span className="panel-meta">{loading ? 'Consultando…' : `${visibleRequests.length} de ${requests.length} solicitudes`}</span></div>
             <label className="request-search-label">
               <span className="sr-only">Buscar solicitudes</span>
               <input aria-label="Buscar solicitudes" className="table-search" onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por ID o proveedor" type="search" value={search} />
@@ -145,7 +145,7 @@ export function RequestsPage() {
           <div aria-label="Filtrar solicitudes" className="filter-tabs" role="tablist">
             {filters.map((filter) => <button aria-selected={activeFilter === filter.id} className={`filter-tab${activeFilter === filter.id ? ' filter-tab-active' : ''}`} key={filter.id} onClick={() => setActiveFilter(filter.id)} role="tab" type="button">{filter.label} ({countForFilter(requests, filter.id)})</button>)}
           </div>
-          {loading ? <div className="empty-state" role="status">Cargando solicitudes confirmadas por el backend…</div> : visibleRequests.length ? (
+          {loading ? <div className="empty-state" role="status">Consultando…</div> : visibleRequests.length ? (
             <div className="table-scroll">
               <table>
                 <caption className="sr-only">Solicitudes de compra del ERP</caption>
@@ -196,6 +196,7 @@ function RequestDetail({ request, canReview, onAction, onClose }: RequestDetailP
     <aside className="panel-card request-detail" aria-labelledby="request-detail-title">
       <div className="panel-heading">
         <div><p className="eyebrow">Detalle confirmado</p><h2 id="request-detail-title">{request.id}</h2></div>
+        <span className={`status-badge ${getRequestStatusClass(request.state)}`}>{getRequestStateLabel(request.state)}</span>
         <button aria-label="Cerrar detalle" className="button button-ghost button-small" onClick={onClose} type="button">Cerrar</button>
       </div>
       <div className="request-detail-provider"><strong>{request.supplierId}</strong><span>Proveedor ERP · sociedad {request.companyId}</span></div>
@@ -209,6 +210,7 @@ function RequestDetail({ request, canReview, onAction, onClose }: RequestDetailP
       </dl>
       <section className="request-detail-section" aria-labelledby="request-approvals-title">
         <div className="panel-heading"><div><p className="eyebrow">Control de aprobación</p><h3 id="request-approvals-title">Aprobaciones registradas</h3></div></div>
+        {request.state === 'pendiente_aprobacion' ? <p className="request-action-hint" role="status">La solicitud continúa pendiente. El estado cambiará a aprobada cuando el backend confirme todas las aprobaciones requeridas.</p> : null}
         {request.approvals.length ? <ul className="approval-list">{request.approvals.map((approval) => <li className="approval-list-item" key={`${approval.role}-${approval.employeeId}`}><span className="approval-dot approval-completada" aria-hidden="true" /><div><strong>{approval.role === 'comprador' ? 'Compras' : 'Legal'}</strong><small>{approval.employeeId}{approval.date ? ` · ${formatDate(approval.date)}` : ''}</small></div><span className="status-badge status-indexado">Registrada</span></li>)}</ul> : <p className="request-action-hint">El ERP todavía no registra aprobaciones para esta solicitud.</p>}
       </section>
       <section className="request-detail-section" aria-labelledby="request-timeline-title">

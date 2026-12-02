@@ -3,6 +3,8 @@
 **Estado:** propuesta ampliada. La interfaz mantiene fixtures para módulos aún
 sin contrato, pero solicitudes de compra ya consume el backend REST aprobado.
 
+El perfil `responsable` cuenta con una página ERP de solo lectura para consultar solicitudes por estado y los catálogos de proveedores y centros de coste. La navegación y la ruta se limitan a ese perfil; los datos se solicitan a los endpoints autenticados del backend, que conserva la API key ERP.
+
 ## 1. Objetivo y alcance
 
 El frontend proporciona una aplicación empresarial para autenticación, consulta
@@ -27,7 +29,6 @@ La primera fase no incluye todavía:
 
 - integraciones HTTP de módulos que todavía no tienen contrato aprobado;
 - autenticación real, persistencia de sesión o autorización efectiva;
-- carga o persistencia real de PDF;
 - consultas directas al ERP, RAG o proveedores de modelos;
 - confirmación de una mutación como ejecutada;
 - porcentajes o resultados inventados como si procedieran del backend.
@@ -87,6 +88,7 @@ Rutas previstas:
 /contratos
 /contratos/nuevo
 /contratos/:id
+/documentos/:id
 /politica-compras
 /intelligence/consultar
 /intelligence/gestionar
@@ -118,23 +120,28 @@ visibles cambian la navegación, pero nunca son la única barrera de seguridad.
 
 ### UI-03. Dashboard
 
-El dashboard debe ofrecer KPIs, contratos próximos a vencer, solicitudes
-pendientes, actividad reciente, accesos rápidos, distribución de solicitudes y
-vencimientos de contratos. En GUI-only todos los datos llevan la indicación
-`Datos de demostración`.
+El dashboard conectado obtiene documentos (`GET /api/v1/documentos/all`),
+contratos con fechas extraídas (`GET /api/v1/contratos`) y solicitudes
+(`GET /api/v1/solicitudes`) del backend. Los KPIs, la distribución por estado,
+la actividad reciente y los vencimientos próximos se calculan solo con esas
+respuestas. No incluir fixtures ni cifras de ejemplo en el inicio. Si faltan
+fechas de vencimiento, mostrar un estado vacío explicativo; los errores de
+carga se identifican por bloque o globalmente sin convertirlos en ceros.
 
 En el dashboard conectado se añadirá un bloque de consumo LLM alimentado por
 `GET /api/v1/dashboard/uso-llm`. Cada usuario verá únicamente su propio número
 de llamadas, tokens de entrada/salida/total, latencia, errores y coste estimado
 disponible para el periodo consultado. El rol `responsable` verá además el
-total global y una tabla o gráfica desglosada por usuario/email, sin mostrar
+total global y una gráfica de barras por usuario/email, sin mostrar
 prompts, respuestas, citas ni secretos. El periodo y el origen de los datos
 deben quedar visibles; si el proveedor no informa tokens o no hay tarifa, se
 mostrará `No disponible`, nunca una cifra inventada. La UI no enviará un rol ni
 un usuario para seleccionar el alcance: el backend lo determina por sesión.
 
-amCharts 5 se reserva para las gráficas 2D del dashboard y debe cargarse de
-forma diferida. No se cargará en login, ingesta ni pantallas que no lo usen.
+amCharts 5 se utiliza para las gráficas 2D del dashboard y se carga de forma
+diferida con los datos del backend. No se carga en login, ingesta ni pantallas
+que no lo usan. La interfaz no mostrará una cinta general que califique
+la sesión autenticada como demostración.
 
 Three.js no es requisito funcional. Se podrá evaluar posteriormente para una
 experiencia secundaria de mapa de módulos o flujo de aprobaciones, siempre que
@@ -146,6 +153,33 @@ movimiento. La primera entrega no depende de Three.js.
 Debe cubrir listado, búsqueda, filtros, estados de extracción, subida de PDF,
 detalle, documento asociado, datos extraídos, fechas, renovación, penalizaciones
 y hallazgos.
+
+En la ficha documental, el solicitante ve únicamente los datos extraídos
+autorizados —proveedor, objeto y fechas de inicio/fin— y no recibe CIF, campos
+adicionales ni visor PDF. Comprador, legal y responsable pueden consultar todos
+los datos extraídos autorizados y abrir el PDF en el visor autenticado.
+
+Al seleccionar un contrato o una política desde el catálogo, la ruta
+`/documentos/:id` muestra la ficha y un visor integrado del PDF original en la
+misma página. El frontend solicita `GET /api/v1/documentos/{id}/archivo` con la
+sesión autenticada y renderiza sus páginas y capa de texto sin colocar el
+bearer token en la URL. El visor debe distinguir carga, PDF disponible y
+error/no autorizado; no presenta una vista simulada como PDF real. La
+autorización efectiva para leer el original pertenece al backend y el frontend
+conserva el estado de error cuando el servidor rechaza la consulta.
+
+Cuando la navegación procede de una cita del asistente, la ficha recibe la
+página y el fragmento citados, desplaza el visor hasta esa página y resalta el
+texto localizado en amarillo. Si el PDF es escaneado o el fragmento no aparece
+en su capa de texto, muestra un aviso explícito y mantiene el documento visible
+sin afirmar que la coincidencia se haya encontrado.
+
+El sombreado se realiza en la capa visual del visor, no editando el archivo:
+PDF.js extrae los elementos de texto de la página, la búsqueda normaliza
+mayúsculas, tildes, espacios, saltos de línea y signos separadores, y las cajas
+de los elementos coincidentes reciben un rectángulo amarillo semitransparente.
+Los fragmentos RAG pueden empezar o terminar a mitad de palabra; la búsqueda
+debe tolerar ese caso y mantener el resaltado sobre las cajas encontradas.
 
 Los tres roles de negocio y la cuenta responsable pueden abrir el catálogo de
 contratos y políticas y buscar en el contenido autorizado. El visor y el detalle aplican la proyección
@@ -182,11 +216,16 @@ errores OCR, evidencia documental y página de origen. El solicitante no verá
 importes, tarifas ni penalizaciones; comprador y legal podrán ver información
 reservada cuando el backend lo autorice.
 
+Para el solicitante, esta ficha se limita a proveedor, objeto y fechas de
+inicio/fin; no presenta CIF ni el PDF original. La autorización del endpoint
+prevalece sobre cualquier ocultación visual.
+
 ### UI-06. Política de compras
 
-Debe ofrecer visor documental, metadatos, paginación visual, secciones de la
-política, pilares de cumplimiento y acceso al asistente. No duplicará el RAG ni
-presentará contenido demo como una respuesta normativa ejecutada.
+Debe ofrecer acceso al visor documental mediante la ficha del documento,
+metadatos, paginación visual, secciones de la política, pilares de cumplimiento
+y acceso al asistente. No duplicará el RAG ni presentará contenido demo como
+una respuesta normativa ejecutada.
 
 ### UI-07. Solicitudes de compra
 
@@ -197,6 +236,11 @@ La aprobación de compra solo se ofrece al comprador y la aprobación legal solo
 se ofrece a legal. La interfaz puede mostrar el estado de ambas aprobaciones a
 los demás roles si el backend lo autoriza, pero nunca sustituye la autorización
 del servidor.
+
+El listado y el panel de detalle reflejan el estado efectivo devuelto por el
+backend. Tras una aprobación parcial, muestran `Pendiente de aprobación` junto
+con las aprobaciones ya registradas; no presentan la solicitud como aprobada
+hasta completar todas las aprobaciones requeridas.
 
 Antes de crear, aprobar o rechazar se presenta un resumen y una confirmación
 explícita. El listado y el detalle se cargan mediante `GET
@@ -209,8 +253,24 @@ no habilita reintento automático y dirige a consulta/reconciliación.
 
 Debe incluir historial, nueva consulta, mensajes, estado de procesamiento,
 respuestas con citas, ausencia de evidencia, error y contenido no autorizado.
-Las citas demo estarán marcadas como tales. Las respuestas deberán respetar la
-visibilidad por rol incluso usando fixtures.
+Cada cita muestra el nombre del documento obtenido del catálogo autorizado y la
+página; el enlace conserva `/documentos/{id}` como destino técnico y el ID se
+usa como fallback visible si el catálogo no está disponible. Las referencias
+siguen conservando documento, página, hash y fragmento para mantener la
+trazabilidad. Al activar el enlace, la cita entrega página y fragmento al visor
+para localizar y sombrear la evidencia; el resaltado es una superposición
+visual y no una anotación persistida en el PDF. Las citas demo estarán marcadas
+como tales. Las respuestas deberán respetar la visibilidad por rol incluso
+usando fixtures.
+
+El solicitante puede consultar todos los contratos indexados, pero la respuesta
+no presenta nombre, ID, página, hash ni enlace al documento fuente. Puede ver
+el texto de respuesta y los fragmentos de evidencia autorizados. Sus consultas
+de importes anuales, tarifas o penalizaciones se bloquean antes de recuperar
+documentos o llamar al LLM. Comprador, legal y responsable sí reciben las
+referencias necesarias para abrir la cita autorizada. Las notas de seguridad
+sobre instrucciones maliciosas se limitan a responsable, identifican el
+documento por nombre y no exponen hash ni reproducen la instrucción.
 
 El asistente mostrará un apartado de preguntas frecuentes mantenido como fuente
 versionada, con fecha de vigencia y documento de política que la respalda. Si
@@ -221,10 +281,14 @@ y revisar los conflictos antes de publicarla.
 
 ### UI-09. Agente de solicitudes
 
-Es un flujo guiado distinto del asistente documental. Recoge proveedor,
-necesidad, importe, periodicidad, sociedad y centro de coste; muestra validación,
-aprobaciones orientativas, resumen y confirmación. La creación se delega al
-backend, que vuelve a validar referencias, política, autorización e idempotencia.
+Es un flujo guiado distinto del asistente documental. Carga proveedores y
+centros de coste desde endpoints autenticados del backend; el selector muestra
+el nombre del proveedor sin CIF y la sociedad del entorno es `BL`. Recoge
+proveedor, necesidad, importe, periodicidad y centro de coste; muestra
+validación, aprobaciones orientativas, resumen y confirmación. La creación se
+delega al backend, que deriva el solicitante de la sesión, decide estado y
+aprobaciones, y vuelve a validar referencias, política, autorización e
+idempotencia. El cliente no envía identidad ni decisiones de aprobación.
 
 ## 6. Arquitectura frontend
 
@@ -283,6 +347,7 @@ rangos ni comodines. No se instalan como parte de esta actualización.
 | Zustand | Estado global limitado | Context + reducers | P0 |
 | Lucide React | Iconografía | SVG existente | P1 |
 | `@amcharts/amcharts5` | Gráficas 2D | CSS/SVG | P1 |
+| `pdfjs-dist` | Renderizado de PDF y localización visual de citas | Visor nativo sin resaltado de texto | P1 |
 | TanStack Query | Estado remoto futuro | SWR | P1 futura |
 | React Hook Form | Formularios complejos | Estado nativo | P1 futura |
 | Zod | Validación de DTOs | Validadores manuales | P1 futura |

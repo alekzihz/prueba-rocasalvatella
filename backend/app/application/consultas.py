@@ -24,6 +24,13 @@ class ProveedorVista:
 
 
 @dataclass(frozen=True)
+class CentroCosteVista:
+    id: str
+    nombre: str
+    sociedad_id: str
+
+
+@dataclass(frozen=True)
 class ContratoVista:
     id: int
     nombre: str
@@ -36,6 +43,7 @@ class ContratoVista:
 class GatewayConsultas(Protocol):
     def listar_proveedores(self, *, q: str | None = None,
                            sociedad_id: str | None = None) -> list[Mapping[str, object]]: ...
+    def listar_centros_coste(self, *, sociedad_id: str | None = None) -> list[Mapping[str, object]]: ...
 
 
 class RepositorioContratosConsulta(Protocol):
@@ -53,6 +61,11 @@ class ServicioConsultas:
         q = _filtro(q, "La búsqueda de proveedor no puede superar 100 caracteres")
         sociedad_id = _filtro(sociedad_id, "La sociedad no puede superar 80 caracteres")
         return [_proveedor(item) for item in self._gateway.listar_proveedores(q=q, sociedad_id=sociedad_id)]
+
+    def listar_centros_coste(self, actor: ActorConsulta, *, sociedad_id: str | None = None) -> list[CentroCosteVista]:
+        self._validar_actor(actor)
+        sociedad_id = _filtro(sociedad_id, "La sociedad no puede superar 80 caracteres")
+        return [_centro_coste(item) for item in self._gateway.listar_centros_coste(sociedad_id=sociedad_id)]
 
     def listar_contratos(self, actor: ActorConsulta, *, q: str | None = None) -> list[ContratoVista]:
         self._validar_actor(actor)
@@ -101,3 +114,9 @@ def _booleano(datos: Mapping[str, object], clave: str) -> bool:
     if not isinstance(valor, bool):
         raise ValueError(f"El ERP no devolvió {clave}")
     return valor
+
+
+def _centro_coste(datos: Mapping[str, object]) -> CentroCosteVista:
+    return CentroCosteVista(
+        id=_texto(datos, "id"), nombre=_texto(datos, "nombre"), sociedad_id=_texto(datos, "sociedad_id"),
+    )

@@ -15,7 +15,8 @@ const requestPayload = {
   proveedor_id: 'P-1001',
   solicitante_id: 'E-01',
   descripcion: 'Material de oficina',
-  importe_sin_iva: 1200,
+  // FastAPI serializa Decimal como cadena en las respuestas del backend.
+  importe_sin_iva: '1200',
   centro_coste: 'CC-OPS',
   tipo: 'puntual',
   estado: 'registrada',
@@ -54,6 +55,11 @@ describe('requests-api', () => {
       method: 'POST',
       headers: expect.objectContaining({ 'Idempotency-Key': 'frontend-create-1' }),
     }))
+    const requestOptions = fetchMock.mock.calls[0]?.[1]
+    expect(JSON.parse(String(requestOptions?.body))).toEqual({
+      sociedad_id: 'BL', proveedor_id: 'P-1001', descripcion: 'Material de oficina',
+      importe_sin_iva: 1200, centro_coste: 'CC-OPS', tipo: 'puntual',
+    })
   })
 
   it('distingue una mutación ambigua y no la convierte en un reintento', async () => {

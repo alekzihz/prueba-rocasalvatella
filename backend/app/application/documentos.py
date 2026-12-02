@@ -5,6 +5,7 @@ from hashlib import sha256
 from typing import Protocol
 
 from app.application.asistente import ContratoExtraido, Evidencia
+from app.domain.permisos import puede_visualizar_documentos
 
 
 @dataclass(frozen=True)
@@ -118,7 +119,9 @@ class ServicioDocumentos:
         return documento
 
     def leer(self, actor: ActorDocumento, documento_id: int) -> tuple[DocumentoAlmacenado, bytes]:
-        self._autorizador.autorizar(actor, "gestion")
+        if not puede_visualizar_documentos(actor.rol):
+            raise PermissionError("No autorizado para visualizar documentos originales")
+        self._autorizador.autorizar(actor, "consulta")
         documento = self._repositorio.obtener(documento_id)
         if documento is None:
             raise LookupError("Documento no encontrado")
@@ -161,7 +164,7 @@ class ServicioDocumentos:
 
 
 def _proyectar_extraccion(contrato: ContratoExtraido, rol: str) -> ContratoExtraido:
-    if rol in {"comprador", "legal", "responsable"}:
+    if rol != "solicitante":
         return contrato
     referencias = {
         nombre: evidencia

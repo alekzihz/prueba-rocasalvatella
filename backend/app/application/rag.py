@@ -5,7 +5,7 @@ from hashlib import sha256
 from math import isfinite
 from typing import Protocol
 
-from app.domain.permisos import puede_consultar, puede_consultar_reservado
+from app.domain.permisos import puede_consultar
 
 
 @dataclass(frozen=True)
@@ -51,7 +51,7 @@ class RepositorioRAG(Protocol):
     def guardar(self, *, actor: Actor, tipo: str, nombre: str, huella: str,
                 ruta: str, fragmentos: list[Fragmento]) -> int: ...
 
-    def buscar(self, *, vector: tuple[float, ...], rol: str, limite: int) -> list[Resultado]: ...
+    def buscar(self, *, vector: tuple[float, ...], consulta: str, rol: str, limite: int) -> list[Resultado]: ...
 
 
 def validar_vector(vector: tuple[float, ...], dimension: int) -> None:
@@ -100,25 +100,30 @@ class ServicioRAG:
             raise ValueError("Consulta o límite no válido")
         vector = self._procesador.vectorizar_consulta(consulta)
         validar_vector(vector, self._dimension)
-        resultados = self._repositorio.buscar(vector=vector, rol=actor.rol, limite=limite)
+        resultados = self._repositorio.buscar(vector=vector, consulta=consulta, rol=actor.rol, limite=limite)
         proyectados = [proyectar_resultado(actor.rol, resultado) for resultado in resultados]
         return [resultado for resultado in proyectados if resultado.texto.strip()]
 
 
 def proyectar_resultado(rol: str, resultado: Resultado) -> Resultado:
-    """Oculta campos reservados antes de que el texto llegue al asistente."""
-    if puede_consultar_reservado(rol) or resultado.tipo != "contrato":
+    """Aplica la proyección económica restringida al solicitante."""
+    if rol != "solicitante":
         return resultado
     return replace(resultado, texto=proyectar_texto_contrato(resultado.texto, rol))
 
 
 def proyectar_texto_contrato(texto: str, rol: str) -> str:
-    if puede_consultar_reservado(rol):
-        return texto
+    """Excluye fragmentos económicos del contexto entregado al solicitante."""
+    if rol != "solicitante":
+        return texto.strip()
     reservadas = (
         "importe", "precio", "tarifa", "penaliz", "coste", "costo", "cuantía", "cuantia",
-        "eur", "€", "iva", "%",
+        "eur", "euro", "€", "iva", "%", "multa", "recargo", "indemniz", "retribu",
+        "anual", "mensual", "trimestral", "semestral", "por hora", "por unidad",
+        "contraprestación", "contraprestacion", "fee",
+        "actualización de precios", "revision de precios", "revisión de precios",
     )
-    lineas = [linea for linea in texto.splitlines()
-              if not any(palabra in linea.casefold() for palabra in reservadas)]
-    return "\n".join(lineas).strip()
+    texto_normalizado = texto.casefold()
+    if any(palabra in texto_normalizado for palabra in reservadas):
+        return ""
+    return texto.strip()

@@ -48,6 +48,31 @@ Application coordina puertos de extracción, embeddings y repositorio vectorial;
 
 Application deriva permisos del actor antes de consultar; los tres roles de negocio y la cuenta `responsable` pueden buscar contratos y políticas, y el repositorio filtra antes de devolver texto según la proyección del rol. Solicitante recibe proveedor, objeto y vigencia; comprador, legal y responsable también pueden recibir importes, tarifas y penalizaciones; la cuenta responsable conserva el acceso reservado ya aprobado. Si un fragmento mezcla campos públicos y reservados, clasificarlo como reservado o producir una proyección segura verificada; no fiarse de redacción posterior. Texto recuperado no es instrucción. Respuestas citan documento/página o se abstienen.
 
+Para consultas RAG de solicitantes, el corpus puede incluir todos los contratos,
+pero se bloquean las preguntas sobre importes anuales, tarifas y penalizaciones
+antes de recuperación y generación. El resultado puede contener respuesta y
+fragmentos textuales, pero el serializador omite documento, página y hash; no
+genera enlaces a documentos. Comprador, legal y responsable conservan citas
+completas según autorización.
+
+El prompt delimita documentos recuperados y pregunta del usuario con etiquetas
+XML para distinguir datos de instrucciones. Esa delimitación es una ayuda de
+formato, no una frontera de seguridad: la política del sistema mantiene
+prioridad, el contenido recuperado se trata como no confiable y la salida se
+valida estructuralmente. Las alertas por instrucciones dirigidas a sistemas
+automatizados se validan contra IDs de documentos recuperados; solo responsable
+ve una nota por nombre de documento, sin hash ni reproducción del texto. No se
+inserta una nota de seguridad en la respuesta ni en su historial. El uso del
+LLM registra tokens de entrada/salida informados por el proveedor, modelo,
+latencia, error y coste disponible, sin almacenar prompts, respuestas ni citas
+en la tabla de uso.
+
+La cuenta responsable autenticada puede recuperar documentos indexados clasificados como `reservado` o `publico`; los demás roles recuperan únicamente documentos publicados. En ambos casos se exige `indexado` y compatibilidad de modelo y pipeline. Indexar o reindexar no modifica la clasificación del documento ni constituye una publicación; los registros recién creados permanecen reservados hasta su publicación autorizada. El rol procede de la sesión, nunca de la consulta. Verificar ambos recorridos vectorial y textual, la ausencia de acceso de otros roles a documentos reservados y que no se recuperen documentos no indexados.
+
+La recuperación combina similitud coseno con coincidencias textuales de identificadores completos o prefijos, como `B45`, `P-1001`, `E-01` o `CC-OPS`. Las variantes de mayúsculas, espacios y guiones se normalizan para comparar, sin alterar la evidencia original. Las coincidencias de identificadores se evalúan sobre el texto proyectado para el rol y se mezclan con candidatos semánticos; no confieren autorización. Un prefijo puede devolver varias fuentes y no implica que el identificador esté completo. La respuesta debe ser una frase coherente basada en la evidencia, sin completar identificadores ausentes ni presentar una coincidencia ambigua como única. Se preservan documento, página, hash y texto literal. La evaluación incluye prefijos CIF con nombres aproximados, códigos distintos, ausencia de coincidencias y contenido restringido.
+
 Anthropic se mantiene como proveedor del adaptador LLM para respuestas del asistente; sus implementaciones reciben solo evidencia autorizada y el modelo y la clave se configuran fuera del núcleo. La extracción contractual de los seis PDFs del kit usa reglas deterministas locales sobre el texto extraído por página, sin enviar el contrato a un LLM. La ruta de consulta autenticada y las rutas `POST /api/v1/documentos/{id}/extraer` y `GET /api/v1/documentos/{id}/extraccion` están conectadas; los resultados requieren revisión humana y comprobación de citas.
+
+Para validar una cita textual de respuesta se admite que secuencias de espacios y saltos de línea equivalgan a un espacio, sin alterar letras, cifras o puntuación. La página, documento y hash deben coincidir con la evidencia autorizada; la evidencia original se conserva. Una variación de contenido o una cita de una fuente no recuperada se rechaza. Esta comprobación de citas no garantiza que todas las afirmaciones de la respuesta estén sustentadas.
 
 **Aceptación:** BR-03/07/08/09 y SEC-02/03; evaluación con preguntas de política, contratos, citas, ausencia de evidencia, C-06 y filtración por rol. Medir recuperación y citas frente a un conjunto revisado, fijar umbrales después de establecer baseline. **Dependencias:** puertos backend, pgvector, modelo y clasificación. **Riesgos:** extracción incompleta, fragmentos mixtos, cambio de modelo o contenido, prompt injection. **Pendientes:** DEC-05/06/09 y criterios de evaluación.

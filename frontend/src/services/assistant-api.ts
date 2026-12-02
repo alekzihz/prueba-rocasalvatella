@@ -1,10 +1,10 @@
 import { ASSISTANT_ASK_ENDPOINT, ASSISTANT_HISTORY_ENDPOINT, getApiUrl } from '../config'
 
 export interface AssistantCitation {
-  documentId: number
-  page: number
+  documentId?: number
+  page?: number
   fragment: string
-  sha256: string
+  sha256?: string
 }
 
 export interface AssistantAnswer {
@@ -135,19 +135,18 @@ function normalizeCitations(value: unknown): AssistantCitation[] {
   }
 
   return rawCitations.map((citation) => {
-    if (!isRecord(citation)
-      || typeof citation.documento_id !== 'number'
-      || typeof citation.pagina !== 'number'
-      || !isNonEmptyString(citation.fragmento)
-      || !isNonEmptyString(citation.sha256)) {
+    if (!isRecord(citation) || !isNonEmptyString(citation.fragmento)
+      || (citation.documento_id !== undefined && typeof citation.documento_id !== 'number')
+      || (citation.pagina !== undefined && typeof citation.pagina !== 'number')
+      || (citation.sha256 !== undefined && !isNonEmptyString(citation.sha256))) {
       throw new AssistantApiError('El asistente devolvió citas no válidas.', 'invalid-response')
     }
 
     return {
-      documentId: citation.documento_id,
-      page: citation.pagina,
+      ...(typeof citation.documento_id === 'number' ? { documentId: citation.documento_id } : {}),
+      ...(typeof citation.pagina === 'number' ? { page: citation.pagina } : {}),
       fragment: citation.fragmento,
-      sha256: citation.sha256,
+      ...(typeof citation.sha256 === 'string' ? { sha256: citation.sha256 } : {}),
     }
   })
 }

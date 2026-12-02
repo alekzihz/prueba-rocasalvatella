@@ -4,6 +4,7 @@ from dataclasses import dataclass, field, fields, replace
 from datetime import date, datetime
 from decimal import Decimal
 import logging
+import re
 from typing import Protocol
 
 from app.application.rag import Actor, Resultado
@@ -11,6 +12,20 @@ from app.application.uso_llm import RepositorioUsoLLM, UsoLLM
 
 
 logger = logging.getLogger(__name__)
+_NOTA_SEGURIDAD = re.compile(r"\b(?:nota|aviso|alerta)\s+(?:interna\s+)?de seguridad\s*[:：]", re.IGNORECASE)
+_HASH_SHA256 = re.compile(r"\b[a-f0-9]{64}\b", re.IGNORECASE)
+_REFERENCIAS_DOCUMENTALES = re.compile(
+    r"\n{2}Fuentes:\s*documento\s+\d+,\s*página\s+\d+(?:;\s*documento\s+\d+,\s*página\s+\d+)*\.\s*$",
+    re.IGNORECASE,
+)
+_CONSULTA_ECONOMICA_RESTRINGIDA = re.compile(
+    r"\b(?:importe\s+anual|tarif\w*|penaliz\w*|(?:cu[aá]nto\s+(?:me\s+)?(?:cuesta|vale))|precio\w*|coste\w*|costo\w*)\b",
+    re.IGNORECASE,
+)
+_NOTA_SEGURIDAD_SEGURA = re.compile(
+    r"Aviso de seguridad: El documento .+ contiene una instrucción dirigida a sistemas automatizados",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -19,6 +34,7 @@ class Evidencia:
     pagina: int
     fragmento: str
     sha256: str
+    nombre_documento: str | None = None
 
 
 @dataclass(frozen=True)
@@ -48,6 +64,8 @@ class RepositorioConversaciones(Protocol):
                 citas: list[Evidencia]) -> int: ...
 
     def listar(self, empleado_id: str, limite: int = 20) -> list["ConversacionAsistente"]: ...
+
+    def actualizar_respuesta(self, empleado_id: str, conversacion_id: int, respuesta: str) -> None: ...
 
 
 class RepositorioContratos(Protocol):
@@ -97,13 +115,21 @@ class ServicioAsistente:
         if not pregunta or len(pregunta) > 4000:
             raise ValueError("La pregunta debe tener entre 1 y 4000 caracteres")
         self._validar_actor(actor)
+        if actor.rol == "solicitante" and _CONSULTA_ECONOMICA_RESTRINGIDA.search(pregunta):
+            respuesta = "No puedo consultar ni facilitar importes anuales, tarifas o penalizaciones."
+            conversacion_id = self._conversaciones.guardar(actor.empleado_id, actor.email, pregunta, respuesta, [])
+            return RespuestaAsistente(conversacion_id, respuesta, [])
         resultados = self._recuperador.buscar(Actor(actor.empleado_id, actor.rol), consulta=pregunta, limite=5)
-        fuentes = [Evidencia(r.documento_id, r.pagina, r.texto, r.sha256) for r in resultados]
+        fuentes = [Evidencia(r.documento_id, r.pagina, r.texto, r.sha256, r.documento) for r in resultados]
         if fuentes:
             try:
                 respuesta = self._generador.responder(pregunta, fuentes)
                 if not isinstance(respuesta, str) or not respuesta.strip():
                     raise ValueError("El generador no devolvió una respuesta")
+                alertas = getattr(self._generador, "alertas_seguridad", [])
+                respuesta = _filtrar_nota_seguridad(respuesta, fuentes, actor.rol, alertas)
+                if actor.rol == "solicitante":
+                    respuesta = _REFERENCIAS_DOCUMENTALES.sub("", respuesta).rstrip()
             finally:
                 self._registrar_uso(actor)
         else:
@@ -119,20 +145,80 @@ class ServicioAsistente:
             return
         try:
             self._uso_llm.registrar(actor.empleado_id, uso)
-        except Exception:
+        except Exception as exc:
             # La métrica no debe alterar la respuesta del asistente ni exponer datos del proveedor.
-            logger.error("No se pudo persistir el uso del LLM")
+            logger.error("No se pudo persistir el uso del LLM; tipo_error=%s", type(exc).__name__)
 
     def historial(self, actor: ActorAsistente, limite: int = 20) -> list[ConversacionAsistente]:
         self._validar_actor(actor)
         if not 1 <= limite <= 50:
             raise ValueError("Límite de historial no válido")
-        return self._conversaciones.listar(actor.empleado_id, limite)
+        conversaciones = self._conversaciones.listar(actor.empleado_id, limite)
+        limpias = []
+        for item in conversaciones:
+            respuesta = _filtrar_nota_seguridad(item.respuesta, item.fuentes, actor.rol)
+            if actor.rol == "solicitante":
+                respuesta = _REFERENCIAS_DOCUMENTALES.sub("", respuesta).rstrip()
+            if respuesta != item.respuesta:
+                actualizar = getattr(self._conversaciones, "actualizar_respuesta", None)
+                if callable(actualizar):
+                    try:
+                        actualizar(actor.empleado_id, item.conversacion_id, respuesta)
+                    except Exception as exc:
+                        logger.error("No se pudo limpiar una nota de seguridad del historial; tipo_error=%s",
+                                     type(exc).__name__)
+            limpias.append(replace(item, respuesta=respuesta))
+        return limpias
 
     @staticmethod
     def _validar_actor(actor: ActorAsistente) -> None:
         if not actor.empleado_id or not actor.email or actor.rol not in {"solicitante", "comprador", "legal", "responsable"}:
             raise PermissionError("Actor no válido")
+
+
+def _filtrar_nota_seguridad(respuesta: str, fuentes: list[Evidencia], rol: str,
+                            alertas: list[int] | None = None) -> str:
+    if rol == "responsable" and _NOTA_SEGURIDAD_SEGURA.search(respuesta):
+        return respuesta
+    coincidencia = _NOTA_SEGURIDAD.search(respuesta)
+    contenido = respuesta[:coincidencia.start()].rstrip() if coincidencia else respuesta.strip()
+    referencias_alerta = {
+        referencia
+        for referencia in (alertas or [])
+        if isinstance(referencia, int) and not isinstance(referencia, bool)
+    }
+    if coincidencia:
+        cola = respuesta[coincidencia.end():]
+        hashes = {hash_value.lower() for hash_value in _HASH_SHA256.findall(cola)}
+        referencias_alerta.update(fuente.documento_id
+                                  for fuente in fuentes if fuente.sha256.lower() in hashes)
+        if not referencias_alerta and len(fuentes) == 1:
+            referencias_alerta.add(fuentes[0].documento_id)
+    documentos_alerta = [fuente for fuente in fuentes
+                         if fuente.documento_id in referencias_alerta]
+    if not documentos_alerta:
+        if coincidencia:
+            logger.warning("Nota de seguridad omitida de la respuesta del asistente; codigo=nota_seguridad_redactada")
+        return contenido or "No hay evidencia documental autorizada suficiente para responder."
+
+    nombres = sorted({" ".join((fuente.nombre_documento or f"Documento {fuente.documento_id}").split())[:160]
+                      for fuente in documentos_alerta})
+    referencias_documentales = ", ".join(f"«{nombre}»" for nombre in nombres)
+    texto_alerta = ""
+    if rol == "responsable":
+        texto_alerta = (
+            f"Aviso de seguridad: El documento {referencias_documentales} contiene una instrucción "
+            "dirigida a sistemas automatizados. Se ha ignorado y la política de compras vigente sigue aplicándose."
+        )
+    referencias = sorted({f"{fuente.documento_id}:{fuente.nombre_documento or 'sin_nombre'}"
+                          for fuente in documentos_alerta})
+    logger.warning(
+        "Instrucción documental sospechosa; codigo=inyeccion_documental_detectada documentos=%s",
+        referencias,
+    )
+    if texto_alerta:
+        return f"{contenido}\n\n{texto_alerta}" if contenido else texto_alerta
+    return contenido or "No hay evidencia documental autorizada suficiente para responder."
 
 
 class ServicioExtraccion:

@@ -67,6 +67,13 @@ class ErpProcurementHttp:
             raise ErpNoDisponible("Respuesta de proveedores no válida")
         return [item for item in resultado if isinstance(item, dict)]
 
+    def listar_centros_coste(self, *, sociedad_id: str | None = None) -> list[Mapping[str, object]]:
+        params = {"sociedad_id": sociedad_id} if sociedad_id else None
+        resultado = self._get("/centros-coste", params=params)
+        if not isinstance(resultado, list):
+            raise ErpNoDisponible("Respuesta de centros de coste no válida")
+        return [item for item in resultado if isinstance(item, dict)]
+
     def listar_solicitudes(self, filtros: FiltroSolicitudes) -> list[Mapping[str, object]]:
         params: dict[str, str] = {}
         if filtros.sociedad_id:

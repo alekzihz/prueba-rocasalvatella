@@ -42,6 +42,7 @@ export interface CreatePurchaseRequestInput {
 }
 
 export type RequestsApiErrorKind = 'network' | 'http' | 'invalid-response' | 'ambiguous'
+const MUTATION_TIMEOUT_MS = 30_000
 
 export class RequestsApiError extends Error {
   readonly kind: RequestsApiErrorKind
@@ -55,8 +56,9 @@ export class RequestsApiError extends Error {
   }
 }
 
-export async function listPurchaseRequests(accessToken: string): Promise<PurchaseRequest[]> {
-  const payload = await requestJson(`${REQUESTS_ENDPOINT}`, accessToken)
+export async function listPurchaseRequests(accessToken: string, state?: PurchaseRequestState): Promise<PurchaseRequest[]> {
+  const query = state ? `?estado=${encodeURIComponent(state)}` : ''
+  const payload = await requestJson(`${REQUESTS_ENDPOINT}${query}`, accessToken)
   if (!Array.isArray(payload)) {
     throw new RequestsApiError('El backend devolvió un listado de solicitudes no válido.', 'invalid-response')
   }
@@ -85,7 +87,7 @@ export async function createPurchaseRequest(
     },
     idempotencyKey,
   })
-  return normalizePurchaseRequest(payload)
+  return normalizeMutationRequest(payload)
 }
 
 export async function decidePurchaseRequest(
@@ -100,7 +102,7 @@ export async function decidePurchaseRequest(
     body: { decision, comentario: comment },
     idempotencyKey,
   })
-  return normalizePurchaseRequest(payload)
+  return normalizeMutationRequest(payload)
 }
 
 export function createIdempotencyKey(operation: string): string {
@@ -111,7 +113,7 @@ export function createIdempotencyKey(operation: string): string {
 export function getRequestsErrorMessage(error: unknown): string {
   if (!(error instanceof RequestsApiError)) return 'No se pudo completar la operación de solicitudes.'
   if (error.kind === 'network') return 'No se pudo conectar con el backend. Comprueba que la API esté en ejecución.'
-  if (error.kind === 'ambiguous') return 'El backend no pudo confirmar la mutación. Consulta el listado antes de volver a actuar; no se ha reintentado automáticamente.'
+  if (error.kind === 'ambiguous') return `${error.message} Consulta el listado antes de volver a actuar; no se ha reintentado automáticamente.`
   if (error.status === 401) return 'La sesión ha caducado. Inicia sesión de nuevo.'
   if (error.status === 403) return 'No tienes permisos para realizar esta operación.'
   if (error.status === 404) return 'La solicitud o una referencia del ERP no existe.'
@@ -129,9 +131,18 @@ interface RequestOptions {
 }
 
 async function requestJson(endpoint: string, accessToken: string, options: RequestOptions = {}): Promise<unknown> {
-  let response: Response
+  const isMutation = options.method !== undefined
+  const controller = isMutation ? new AbortController() : undefined
+  let timedOut = false
+  const timeoutId = controller
+    ? globalThis.setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, MUTATION_TIMEOUT_MS)
+    : undefined
+
   try {
-    response = await fetch(getApiUrl(endpoint), {
+    const response = await fetch(getApiUrl(endpoint), {
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
@@ -140,22 +151,54 @@ async function requestJson(endpoint: string, accessToken: string, options: Reque
         ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}),
       },
       body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: controller?.signal,
     })
-  } catch {
-    throw new RequestsApiError('No se pudo conectar con el backend.', 'network')
-  }
 
-  const payload = await readJson(response)
-  if (!response.ok) {
-    const detail = isRecord(payload) && typeof payload.detail === 'string' ? payload.detail : ''
-    const ambiguous = response.status === 409 && detail.includes('reconciliación')
-    throw new RequestsApiError(
-      detail || getRequestsErrorMessage(new RequestsApiError('', 'http', response.status)),
-      ambiguous ? 'ambiguous' : 'http',
-      response.status,
-    )
+    let payload: unknown
+    try {
+      payload = await readJson(response)
+    } catch (error) {
+      if (isMutation && response.ok && error instanceof RequestsApiError) {
+        throw new RequestsApiError('El backend respondió, pero no se pudo confirmar el resultado.', 'ambiguous', response.status)
+      }
+      throw error
+    }
+    if (!response.ok) {
+      const detail = isRecord(payload) && typeof payload.detail === 'string' ? payload.detail : ''
+      const ambiguous = (response.status === 409 && detail.includes('reconciliación'))
+        || (isMutation && response.status >= 500)
+      throw new RequestsApiError(
+        detail || getRequestsErrorMessage(new RequestsApiError('', 'http', response.status)),
+        ambiguous ? 'ambiguous' : 'http',
+        response.status,
+      )
+    }
+    return payload
+  } catch (error) {
+    if (error instanceof RequestsApiError) throw error
+    if (isMutation) {
+      throw new RequestsApiError(
+        timedOut
+          ? 'Se agotó el tiempo de espera; comprueba el listado antes de volver a actuar.'
+          : 'La conexión se interrumpió y no se pudo confirmar el resultado; comprueba el listado antes de volver a actuar.',
+        'ambiguous',
+      )
+    }
+    throw new RequestsApiError('No se pudo conectar con el backend.', 'network')
+  } finally {
+    if (timeoutId !== undefined) globalThis.clearTimeout(timeoutId)
   }
-  return payload
+}
+
+function normalizeMutationRequest(payload: unknown): PurchaseRequest {
+  try {
+    return normalizePurchaseRequest(payload)
+  } catch (error) {
+    if (error instanceof RequestsApiError && error.kind === 'invalid-response') {
+      throw new RequestsApiError('La operación pudo registrarse, pero la respuesta no se pudo validar.', 'ambiguous', error.status)
+    }
+    throw error
+  }
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -174,7 +217,7 @@ function normalizePurchaseRequest(value: unknown): PurchaseRequest {
     || !isNonEmptyString(value.proveedor_id)
     || !isNonEmptyString(value.solicitante_id)
     || !isNonEmptyString(value.descripcion)
-    || !isFiniteNumber(value.importe_sin_iva)
+    || !isAmount(value.importe_sin_iva)
     || !isNonEmptyString(value.centro_coste)
     || !isPurchaseRequestType(value.tipo)
     || !isPurchaseRequestState(value.estado)
@@ -195,7 +238,7 @@ function normalizePurchaseRequest(value: unknown): PurchaseRequest {
     supplierId: value.proveedor_id,
     applicantId: value.solicitante_id,
     description: value.descripcion,
-    amount: value.importe_sin_iva,
+    amount: Number(value.importe_sin_iva),
     costCenterId: value.centro_coste,
     type: value.tipo,
     state: value.estado,
@@ -231,6 +274,13 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isAmount(value: unknown): value is number | string {
+  if (isFiniteNumber(value)) return value > 0
+  if (typeof value !== 'string' || value.trim() === '') return false
+  const amount = Number(value)
+  return Number.isFinite(amount) && amount > 0
 }
 
 function isPurchaseRequestState(value: unknown): value is PurchaseRequestState {

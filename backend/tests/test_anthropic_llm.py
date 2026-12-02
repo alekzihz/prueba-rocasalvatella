@@ -1,8 +1,12 @@
 """Pruebas del adaptador Anthropic con transporte falso y sin llamadas externas."""
 
 import json
+import os
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
 from urllib.error import URLError
+from unittest.mock import patch
 from xml.etree import ElementTree
 
 from app.adapters.outbound.anthropic_llm import (
@@ -59,6 +63,39 @@ class TestAnthropic(unittest.TestCase):
             RespuestasAnthropic(cliente).responder("¿Quién?", [self.evidencia])
         transporte.salida = json.dumps({"respuesta": "No se sabe", "citas": []})
         self.assertIn("No hay evidencia", RespuestasAnthropic(cliente).responder("¿Quién?", [self.evidencia]))
+
+    def test_cita_admite_saltos_de_linea_pero_no_cambios_de_contenido(self):
+        evidencia = Evidencia(38, 1, "Importe superior a 50.000 €\ndeben ser revisados por legal", "b" * 64)
+        cita = {"documento_id": 38, "pagina": 1,
+                "fragmento": "superior a 50.000 € deben ser revisados por legal", "sha256": evidencia.sha256}
+        transporte = TransporteFalso(json.dumps({"respuesta": "Revisión legal.", "citas": [cita]}))
+        generador = RespuestasAnthropic(ClienteAnthropic("clave-prueba", "modelo", transporte=transporte))
+        self.assertIn("documento 38", generador.responder("¿Qué dice?", [evidencia]))
+        cita["fragmento"] = "superior a 5.000 € deben ser revisados por legal"
+        transporte.salida = json.dumps({"respuesta": "Revisión legal.", "citas": [cita]})
+        with self.assertRaises(ErrorAnthropic):
+            generador.responder("¿Qué dice?", [evidencia])
+
+    def test_impresion_de_respuesta_es_opcional_y_precede_validacion(self):
+        salida = json.dumps({"respuesta": "Prueba", "citas": [{"documento_id": 9, "pagina": 1,
+                            "fragmento": "Proveedor A", "sha256": self.evidencia.sha256}]})
+        cliente = ClienteAnthropic("clave-prueba", "modelo-prueba", transporte=TransporteFalso(salida))
+        for habilitado in (False, True):
+            consola = StringIO()
+            variables = {"BREZO_DEBUG_RESPUESTA_LLM": "1"} if habilitado else {}
+            with patch.dict(os.environ, variables, clear=True), redirect_stdout(consola), self.assertRaises(ErrorAnthropic):
+                RespuestasAnthropic(cliente).responder("¿Quién?", [self.evidencia])
+            self.assertEqual("[DEBUG respuesta Anthropic]" in consola.getvalue(), habilitado)
+
+    def test_imprime_respuesta_truncada_antes_de_rechazarla(self):
+        consola = StringIO()
+        cliente = ClienteAnthropic("clave-prueba", "modelo-prueba",
+                                  transporte=TransporteFalso("respuesta parcial", motivo="max_tokens"))
+        with patch.dict(os.environ, {"BREZO_DEBUG_RESPUESTA_LLM": "1"}), redirect_stdout(consola):
+            with self.assertRaises(ErrorAnthropic):
+                cliente.generar({"pregunta": "prueba"})
+        self.assertIn('"stop_reason": "max_tokens"', consola.getvalue())
+        self.assertIn("respuesta parcial", consola.getvalue())
 
     def test_sin_evidencia_se_abstiene_sin_llamar_al_proveedor(self):
         transporte = TransporteFalso("no debe enviarse")

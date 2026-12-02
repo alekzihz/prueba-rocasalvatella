@@ -11,6 +11,7 @@ from app.adapters.inbound.rest.routers import (
     asistente,
     auth,
     contratos,
+    centros_coste,
     dashboard,
     documentos,
     proveedores,
@@ -34,6 +35,7 @@ def crear_aplicacion(*, auditar: bool = True) -> FastAPI:
         aplicacion.add_middleware(AuditoriaHTTPMiddleware)
     aplicacion.include_router(auth.router, prefix="/api/v1")
     aplicacion.include_router(proveedores.router, prefix="/api/v1")
+    aplicacion.include_router(centros_coste.router, prefix="/api/v1")
     aplicacion.include_router(solicitudes.router, prefix="/api/v1")
     aplicacion.include_router(contratos.router, prefix="/api/v1")
     aplicacion.include_router(dashboard.router, prefix="/api/v1")

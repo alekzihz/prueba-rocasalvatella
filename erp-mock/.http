@@ -1,7 +1,11 @@
 @baseUrl = http://localhost:8100
-@empleadoId = reemplazar-por-un-id-valido
-@proveedorId = reemplazar-por-un-id-valido
-@solicitudId = reemplazar-por-un-id-valido
+@empleadoId = E-01
+@proveedorId = P-1001
+@solicitudId = S-0001
+@sociedadSolicitudId = BL
+@empleadoSolicitudId = E-01
+@proveedorSolicitudId = P-1003
+@centroCosteSolicitudId = CC-OPS
 
 ### Salud (no requiere API key)
 GET {{baseUrl}}/salud
@@ -42,6 +46,27 @@ X-API-Key: {{$dotenv ERP_API_KEY}}
 GET {{baseUrl}}/solicitudes?estado=registrada
 X-API-Key: {{$dotenv ERP_API_KEY}}
 
-### Solicitud por ID
+### Solicitudes filtradas por todos los campos
+GET {{baseUrl}}/solicitudes?sociedad_id={{sociedadSolicitudId}}&proveedor_id={{proveedorSolicitudId}}&solicitante_id={{empleadoSolicitudId}}&estado=registrada&desde=2026-01-01T00%3A00%3A00Z
+X-API-Key: {{$dotenv ERP_API_KEY}}
+
+### Solicitud por ID (P-100x es proveedor; aquí se usa el id S-... de la solicitud)
 GET {{baseUrl}}/solicitudes/{{solicitudId}}
 X-API-Key: {{$dotenv ERP_API_KEY}}
+
+### Registrar solicitud
+POST {{baseUrl}}/solicitudes
+Content-Type: application/json
+X-API-Key: {{$dotenv ERP_API_KEY}}
+
+{
+  "sociedad_id": "{{sociedadSolicitudId}}",
+  "proveedor_id": "{{proveedorSolicitudId}}",
+  "solicitante_id": "{{empleadoSolicitudId}}",
+  "descripcion": "Servicio de transporte para rutas adicionales",
+  "importe_sin_iva": 8500,
+  "centro_coste": "{{centroCosteSolicitudId}}",
+  "tipo": "puntual",
+  "estado": "registrada",
+  "aprobaciones": []
+}

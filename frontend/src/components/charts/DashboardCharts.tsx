@@ -1,39 +1,24 @@
 import { useEffect, useRef } from 'react'
 
-interface RequestStatusDatum {
+export interface RequestStatusDatum {
   status: string
   value: number
   color: number
 }
 
-interface ContractExpiryDatum {
+export interface ContractExpiryDatum {
   value: number
   date: number
 }
 
-const requestStatusData: RequestStatusDatum[] = [
-  { status: 'Pendientes', value: 11, color: 0xd4b477 },
-  { status: 'Aprobadas', value: 31, color: 0x86b59a },
-  { status: 'Rechazadas', value: 4, color: 0xce8d8d },
-]
-
-const contractExpiryData: ContractExpiryDatum[] = [
-  { value: 4, date: new Date(2026, 11, 1).getTime() },
-  { value: 7, date: new Date(2027, 0, 1).getTime() },
-  { value: 3, date: new Date(2027, 1, 1).getTime() },
-  { value: 5, date: new Date(2027, 2, 1).getTime() },
-  { value: 2, date: new Date(2027, 3, 1).getTime() },
-  { value: 6, date: new Date(2027, 4, 1).getTime() },
-]
-
-export function RequestStatusChart() {
+export function RequestStatusChart({ data }: { data: RequestStatusDatum[] }) {
   const chartRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let disposed = false
     let root: { dispose: () => void } | undefined
 
-    void createRequestStatusChart(chartRef.current).then((createdRoot) => {
+    void createRequestStatusChart(chartRef.current, data).then((createdRoot) => {
       if (disposed) {
         createdRoot?.dispose()
         return
@@ -45,11 +30,11 @@ export function RequestStatusChart() {
       disposed = true
       root?.dispose()
     }
-  }, [])
+  }, [data])
 
   return (
     <div
-      aria-label="Gráfico de solicitudes por estado demo"
+      aria-label="Gráfico de solicitudes por estado"
       className="dashboard-chart"
       ref={chartRef}
       role="img"
@@ -57,14 +42,14 @@ export function RequestStatusChart() {
   )
 }
 
-export function ContractExpiryChart() {
+export function ContractExpiryChart({ data }: { data: ContractExpiryDatum[] }) {
   const chartRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let disposed = false
     let root: { dispose: () => void } | undefined
 
-    void createContractExpiryChart(chartRef.current).then((createdRoot) => {
+    void createContractExpiryChart(chartRef.current, data).then((createdRoot) => {
       if (disposed) {
         createdRoot?.dispose()
         return
@@ -76,11 +61,11 @@ export function ContractExpiryChart() {
       disposed = true
       root?.dispose()
     }
-  }, [])
+  }, [data])
 
   return (
     <div
-      aria-label="Gráfico de próximos vencimientos de contratos demo"
+      aria-label="Gráfico de próximos vencimientos de contratos"
       className="dashboard-chart"
       ref={chartRef}
       role="img"
@@ -96,7 +81,7 @@ async function loadAmCharts() {
   ])
 }
 
-async function createRequestStatusChart(container: HTMLDivElement | null) {
+async function createRequestStatusChart(container: HTMLDivElement | null, requestStatusData: RequestStatusDatum[]) {
   if (!container) return undefined
 
   const [{ default: am5 }, { default: am5xy }, { default: animatedTheme }] = await loadAmCharts()
@@ -124,9 +109,8 @@ async function createRequestStatusChart(container: HTMLDivElement | null) {
   const xRenderer = am5xy.AxisRendererX.new(root, {})
   xRenderer.grid.template.setAll({ stroke: am5.color(0x39443e), strokeOpacity: 0.35 })
   xRenderer.labels.template.setAll({ fill: am5.color(0xa4ada7), fontSize: 11 })
-  const xAxis = chart.xAxes.push(
-    am5xy.ValueAxis.new(root, { min: 0, max: 35, strictMinMax: true, renderer: xRenderer }),
-  )
+  const maxRequests = Math.max(1, ...requestStatusData.map((item) => item.value))
+  const xAxis = chart.xAxes.push(am5xy.ValueAxis.new(root, { min: 0, max: maxRequests, strictMinMax: true, renderer: xRenderer }))
 
   const series = chart.series.push(
     am5xy.ColumnSeries.new(root, {
@@ -154,7 +138,7 @@ async function createRequestStatusChart(container: HTMLDivElement | null) {
   return root
 }
 
-async function createContractExpiryChart(container: HTMLDivElement | null) {
+async function createContractExpiryChart(container: HTMLDivElement | null, contractExpiryData: ContractExpiryDatum[]) {
   if (!container) return undefined
 
   const [{ default: am5 }, { default: am5xy }, { default: animatedTheme }] = await loadAmCharts()
@@ -180,7 +164,8 @@ async function createContractExpiryChart(container: HTMLDivElement | null) {
   const yRenderer = am5xy.AxisRendererY.new(root, {})
   yRenderer.grid.template.setAll({ stroke: am5.color(0x39443e), strokeOpacity: 0.35 })
   yRenderer.labels.template.setAll({ fill: am5.color(0xa4ada7), fontSize: 11 })
-  const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { min: 0, max: 8, strictMinMax: true, renderer: yRenderer }))
+  const maxContracts = Math.max(1, ...contractExpiryData.map((item) => item.value))
+  const yAxis = chart.yAxes.push(am5xy.ValueAxis.new(root, { min: 0, max: maxContracts, strictMinMax: true, renderer: yRenderer }))
 
   const series = chart.series.push(
     am5xy.ColumnSeries.new(root, {

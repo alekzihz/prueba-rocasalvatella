@@ -1,0 +1,34 @@
+@baseUrl = http://127.0.0.1:8003/api/v1
+@email = responsable@brezo.com
+@password = 123
+# Sustituye este ID por el id numérico de un documento de tipo contrato.
+@documentoIdManual = 29
+
+### Iniciar sesión como responsable
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Listar documentos para localizar el id del contrato
+GET {{baseUrl}}/documentos/all
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Ejecutar la extracción contractual
+# La extracción no recibe un body ni un cif enviado por el cliente.
+# El cif se obtiene del PDF y se devuelve en la respuesta.
+POST {{baseUrl}}/documentos/{{documentoIdManual}}/extraer
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Consultar la extracción guardada: comprobar el campo cif
+GET {{baseUrl}}/documentos/{{documentoIdManual}}/extraccion
+Authorization: Bearer {{login.response.body.$.access_token}}
+
+### Consultar el listado de contratos con extracción disponible
+# Este endpoint relaciona documentos con contratos_extraidos y devuelve el nombre.
+GET {{baseUrl}}/contratos
+Authorization: Bearer {{login.response.body.$.access_token}}

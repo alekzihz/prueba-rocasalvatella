@@ -33,7 +33,7 @@ export function AppShell() {
             </div>
           </div>
           <nav className="sidebar-nav">
-            {navigationItems.map((item) => (
+            {[...navigationItems, ...(user?.role === 'responsable' ? [{ to: '/erp', label: 'ERP', icon: '▦' }] : [])].map((item) => (
               <NavLink
                 className={({ isActive }) => `sidebar-link ${isActive ? 'sidebar-link-active' : ''}`}
                 end={item.end}
@@ -73,7 +73,6 @@ export function AppShell() {
             </button>
           </div>
         </header>
-        <div className="demo-ribbon">Sesión autenticada · Los datos de negocio siguen en modo demostración</div>
         <main className="app-content"><Outlet /></main>
       </div>
     </div>
@@ -90,5 +89,6 @@ function getSectionLabel(pathname: string): string {
   if (pathname.startsWith('/politica')) return 'Política de compras'
   if (pathname.startsWith('/intelligence')) return 'Brezo Intelligence'
   if (pathname.startsWith('/solicitudes')) return 'Solicitudes'
+  if (pathname.startsWith('/erp')) return 'ERP'
   return 'Control operativo'
 }

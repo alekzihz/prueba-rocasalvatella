@@ -1,7 +1,6 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AppShell } from '../components/layout/AppShell'
 import { AssistantPage } from '../pages/AssistantPage'
-import { ContractDetailPage } from '../pages/ContractDetailPage'
 import { DocumentDetailPage } from '../pages/DocumentDetailPage'
 import { ContractsPage } from '../pages/ContractsPage'
 import { DashboardPage } from '../pages/DashboardPage'
@@ -10,11 +9,17 @@ import { FirstAccessPage } from '../pages/FirstAccessPage'
 import { PolicyPage } from '../pages/PolicyPage'
 import { ProcurementAgentPage } from '../pages/ProcurementAgentPage'
 import { RequestsPage } from '../pages/RequestsPage'
+import { ErpOverviewPage } from '../pages/ErpOverviewPage'
 import { ContractUploadPage } from '../components/ContractUploadPage'
 import { useAuthStore } from '../stores/auth-store'
 
 export function AppRouter() {
-  return <Routes><Route element={<LoginRoute />} path="/login" /><Route element={<FirstAccessRoute />} path="/cambiar-password" /><Route element={<ProtectedRoutes />}><Route element={<AppShell />}><Route element={<DashboardPage />} index /><Route element={<ContractsPage />} path="contratos" /><Route element={<ContractUploadPage />} path="contratos/nuevo" /><Route element={<ContractDetailPage />} path="contratos/:contractId" /><Route element={<DocumentDetailPage />} path="documentos/:documentId" /><Route element={<PolicyPage />} path="politica-compras" /><Route element={<AssistantPage mode="consult" />} path="intelligence/consultar" /><Route element={<ProcurementAgentPage />} path="intelligence/gestionar" /><Route element={<RequestsPage />} path="solicitudes" /></Route></Route><Route element={<Navigate replace to="/" />} path="*" /></Routes>
+  return <Routes><Route element={<LoginRoute />} path="/login" /><Route element={<FirstAccessRoute />} path="/cambiar-password" /><Route element={<ProtectedRoutes />}><Route element={<AppShell />}><Route element={<DashboardPage />} index /><Route element={<ContractsPage />} path="contratos" /><Route element={<ContractUploadPage />} path="contratos/nuevo" /><Route element={<DocumentDetailPage />} path="contratos/:contractId" /><Route element={<DocumentDetailPage />} path="documentos/:documentId" /><Route element={<PolicyPage />} path="politica-compras" /><Route element={<AssistantPage mode="consult" />} path="intelligence/consultar" /><Route element={<ProcurementAgentPage />} path="intelligence/gestionar" /><Route element={<RequestsPage />} path="solicitudes" /><Route element={<ResponsibleErpRoute />}><Route element={<ErpOverviewPage />} path="erp" /></Route></Route></Route><Route element={<Navigate replace to="/" />} path="*" /></Routes>
+}
+
+function ResponsibleErpRoute() {
+  const user = useAuthStore((state) => state.user)
+  return user?.role === 'responsable' ? <Outlet /> : <Navigate replace to="/" />
 }
 
 function LoginRoute() {

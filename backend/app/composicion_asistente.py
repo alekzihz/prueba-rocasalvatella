@@ -29,11 +29,23 @@ class ProveedorNoConfigurado(Exception):
 
 
 class _GeneradorDiferido:
+    def __init__(self) -> None:
+        self._generador_actual: RespuestasAnthropic | None = None
+
+    @property
+    def ultimo_uso(self):
+        return self._generador_actual.ultimo_uso if self._generador_actual is not None else None
+
+    @property
+    def alertas_seguridad(self):
+        return self._generador_actual.alertas_seguridad if self._generador_actual is not None else []
+
     def responder(self, pregunta, contexto):
         try:
             generador = crear_generador_respuestas()
         except ValueError:
             raise ProveedorNoConfigurado("El proveedor del asistente no está configurado") from None
+        self._generador_actual = generador
         return generador.responder(pregunta, contexto)
 
 

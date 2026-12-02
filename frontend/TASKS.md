@@ -104,6 +104,7 @@
 - [x] Adaptar multipart a `tipo=contrato` y `archivo`.
 - [x] Permitir carga de políticas para la cuenta `responsable`.
 - [x] Añadir catálogo `/all` y ficha navegable desde el nombre del documento.
+- [x] Integrar visor PDF autenticado en la ficha del documento, con estados de carga/error y resaltado de citas por página y fragmento; la búsqueda tolera diferencias de espacios, saltos, tildes y signos.
 - [x] Conectar detalle, descarga e indexación documental con sus endpoints REST.
 - [x] Añadir eliminación confirmada de documentos para la cuenta `responsable`.
 - [x] Implementar detalle basado en `detalle-contrato-ctr-2026-041.html`.
@@ -143,6 +144,7 @@
 - [x] Implementar historial del usuario autenticado y nueva consulta.
 - [x] Implementar mensajes reales y estado de procesamiento.
 - [x] Implementar citas con documento y página.
+- [x] Mostrar en las citas el nombre del documento resuelto desde el catálogo y conservar el ID como fallback/enlace.
 - [x] Implementar `no-evidence`, `forbidden` y `error`.
 - [x] Añadir FAQ visible al asistente con respuesta vigente, versión y fuente.
 - [ ] Aplicar restricciones de visibilidad por rol en fixtures.

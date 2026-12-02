@@ -149,7 +149,17 @@ class ServicioSolicitudes:
             )
         elif filtros.solicitante_id and actor.rol not in {"comprador", "legal", "responsable"}:
             return []
-        return [_vista(item) for item in self._erp.listar_solicitudes(filtros_efectivos)]
+        # El ERP puede devolver un estado final incoherente con las aprobaciones
+        # requeridas. Proyectamos primero el estado efectivo y filtramos después.
+        filtros_erp = FiltroSolicitudes(
+            sociedad_id=filtros_efectivos.sociedad_id,
+            proveedor_id=filtros_efectivos.proveedor_id,
+            solicitante_id=filtros_efectivos.solicitante_id,
+            estado=None,
+            desde=filtros_efectivos.desde,
+        )
+        solicitudes = [_vista(item) for item in self._erp.listar_solicitudes(filtros_erp)]
+        return [item for item in solicitudes if filtros.estado is None or item.estado == filtros.estado]
 
     def obtener(self, actor: ActorSolicitud, solicitud_id: str) -> SolicitudVista:
         self._validar_actor(actor)
@@ -340,13 +350,22 @@ def _existente(datos: Mapping[str, object]) -> SolicitudExistente:
 def _vista(datos: Mapping[str, object]) -> SolicitudVista:
     raw_aprobaciones = datos.get("aprobaciones", [])
     raw_historial = datos.get("historial", [])
+    aprobaciones = [
+        AprobacionSolicitud(_texto(item, "empleado_id"), _texto(item, "rol"), _fecha_opcional(item, "fecha"))
+        for item in raw_aprobaciones if isinstance(item, Mapping)
+    ]
+    importe = _decimal(datos.get("importe_sin_iva"))
+    estado = _texto(datos, "estado")
+    roles_aprobados = {aprobacion.rol for aprobacion in aprobaciones}
+    if (estado == "aprobada" and importe > Decimal("50000")
+            and not {"comprador", "legal"}.issubset(roles_aprobados)):
+        estado = "pendiente_aprobacion"
     return SolicitudVista(
         id=_texto(datos, "id"), sociedad_id=_texto(datos, "sociedad_id"), proveedor_id=_texto(datos, "proveedor_id"),
         solicitante_id=_texto(datos, "solicitante_id"), descripcion=_texto(datos, "descripcion"),
-        importe_sin_iva=_decimal(datos.get("importe_sin_iva")), centro_coste=_texto(datos, "centro_coste"),
-        tipo=_texto(datos, "tipo"), estado=_texto(datos, "estado"), creada_en=_fecha(datos, "creada_en"),
-        aprobaciones=[AprobacionSolicitud(_texto(item, "empleado_id"), _texto(item, "rol"), _fecha_opcional(item, "fecha"))
-                      for item in raw_aprobaciones if isinstance(item, Mapping)],
+        importe_sin_iva=importe, centro_coste=_texto(datos, "centro_coste"),
+        tipo=_texto(datos, "tipo"), estado=estado, creada_en=_fecha(datos, "creada_en"),
+        aprobaciones=aprobaciones,
         historial=[HistorialSolicitud(_fecha(item, "fecha"), _texto(item, "de"), _texto(item, "a"), _texto_opcional(item, "comentario"))
                    for item in raw_historial if isinstance(item, Mapping)],
     )

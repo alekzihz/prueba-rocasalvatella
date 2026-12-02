@@ -60,10 +60,12 @@ backend/
 
 ## Flujo de solicitud de compra
 
+La consulta operativa del perfil `responsable` reutiliza los casos de uso y el gateway ERP para listar solicitudes filtradas por estado, proveedores y centros de coste. Es de solo lectura. El backend valida el rol desde la sesión; la API key ERP permanece en el servidor.
+
 1. REST o MCP obtiene el actor exclusivamente del contexto autenticado. MCP actúa bajo la identidad del usuario y no recibe identidad/rol como argumentos de herramienta. Application aplica los permisos asociados a ese actor.
 2. Application valida campos y permisos de la operación y consulta proveedor, sociedad, centro y solicitudes relevantes en ERP. Los tres roles de negocio y la cuenta `responsable` pueden consultar proveedores y el corpus documental; las operaciones mutantes y las aprobaciones se limitan a las acciones autorizadas para cada rol.
 3. Domain anualiza importes recurrentes, agrega solicitudes del mismo proveedor y sociedad sin filtrar por empleado (incluye `registrada`, pendientes y aprobadas; excluye rechazadas), suma la nueva solicitud y evalúa homologación y umbrales. La ventana aprobada comprende 30 fechas naturales inclusivas desde las 00:00 de Europe/Madrid del primer día hasta el instante de evaluación.
-4. Si no se requiere aprobación, el resultado determinista de la política es `aprobada`; si se requiere, el estado inicial es `pendiente_aprobacion`. Solo `comprador` resuelve la aprobación de compra y solo `legal` resuelve la aprobación legal; cuando se requieren ambas, el comprador decide primero y legal después. Un rechazo autorizado fija `rechazada`. El agente/LLM no concede aprobaciones ni altera transiciones.
+4. Si no se requiere aprobación, el resultado determinista de la política es `aprobada`; si se requiere, el estado inicial es `pendiente_aprobacion`. Solo `comprador` resuelve la aprobación de compra y solo `legal` resuelve la aprobación legal; cuando se requieren ambas, el comprador decide primero y legal después. Una solicitud superior a 50.000 € no se representa como aprobada si falta cualquiera de las dos aprobaciones, aunque el ERP devuelva ese estado: Application proyecta `pendiente_aprobacion` hasta que consten ambos roles y aplica los filtros de estado sobre esa proyección. Un rechazo autorizado fija `rechazada`. El agente/LLM no concede aprobaciones ni altera transiciones.
 5. Se registra auditoría/correlación y se llama al ERP. Ante timeout se consulta ERP; solo se valora reintento si se confirma ausencia, y un resultado no identificable pasa a revisión manual. No se duplica localmente el registro ERP. Las aprobaciones se ejecutan por un caso de uso separado y actor autorizado.
 
 ## Flujo documental/RAG

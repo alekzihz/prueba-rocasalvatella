@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.adapters.outbound.anthropic_llm import ErrorAnthropic
-from app.application.asistente import ActorAsistente, ServicioAsistente
+from app.application.asistente import ActorAsistente, Evidencia, ServicioAsistente
 from app.composicion_asistente import ProveedorNoConfigurado, crear_servicio_asistente
 from app.security.auth import ActorHabilitado
 
@@ -24,10 +24,10 @@ class Pregunta(BaseModel):
 
 
 class EvidenciaRespuesta(BaseModel):
-    documento_id: int
-    pagina: int
+    documento_id: int | None = None
+    pagina: int | None = None
     fragmento: str
-    sha256: str
+    sha256: str | None = None
 
 
 class Respuesta(BaseModel):
@@ -51,7 +51,18 @@ def obtener_asistente() -> ServicioAsistente:
 AsistenteDep = Annotated[ServicioAsistente, Depends(obtener_asistente)]
 
 
-@router.post("/preguntar", response_model=Respuesta)
+def _evidencia_respuesta(evidencia: Evidencia, rol: str) -> EvidenciaRespuesta:
+    if rol == "solicitante":
+        return EvidenciaRespuesta(fragmento=evidencia.fragmento)
+    return EvidenciaRespuesta(
+        documento_id=evidencia.documento_id,
+        pagina=evidencia.pagina,
+        fragmento=evidencia.fragmento,
+        sha256=evidencia.sha256,
+    )
+
+
+@router.post("/preguntar", response_model=Respuesta, response_model_exclude_none=True)
 def preguntar(datos: Pregunta, actor: ActorHabilitado, servicio: AsistenteDep) -> Respuesta:
     try:
         identidad = ActorAsistente(str(actor["empleado_id"]), str(actor["email"]), str(actor["rol"]))
@@ -59,7 +70,7 @@ def preguntar(datos: Pregunta, actor: ActorHabilitado, servicio: AsistenteDep) -
         return Respuesta(
             conversacion_id=resultado.conversacion_id,
             respuesta=resultado.respuesta,
-            citas=[EvidenciaRespuesta(**evidencia.__dict__) for evidencia in resultado.fuentes],
+            citas=[_evidencia_respuesta(evidencia, identidad.rol) for evidencia in resultado.fuentes],
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail="No autorizado") from exc
@@ -74,7 +85,7 @@ def preguntar(datos: Pregunta, actor: ActorHabilitado, servicio: AsistenteDep) -
         raise HTTPException(status_code=503, detail="El asistente no está disponible") from exc
 
 
-@router.get("/historial", response_model=list[HistorialRespuesta])
+@router.get("/historial", response_model=list[HistorialRespuesta], response_model_exclude_none=True)
 def historial(actor: ActorHabilitado, servicio: AsistenteDep,
               limite: Annotated[int, Query(ge=1, le=50)] = 20) -> list[HistorialRespuesta]:
     try:
@@ -84,7 +95,7 @@ def historial(actor: ActorHabilitado, servicio: AsistenteDep,
             conversacion_id=conversacion.conversacion_id,
             pregunta=conversacion.pregunta,
             respuesta=conversacion.respuesta,
-            citas=[EvidenciaRespuesta(**evidencia.__dict__) for evidencia in conversacion.fuentes],
+            citas=[_evidencia_respuesta(evidencia, identidad.rol) for evidencia in conversacion.fuentes],
             creado_en=conversacion.creado_en,
         ) for conversacion in conversaciones]
     except PermissionError as exc:

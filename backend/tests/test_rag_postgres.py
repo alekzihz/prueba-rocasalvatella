@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from uuid import uuid4
+from xml.etree import ElementTree
 
 from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import sessionmaker
@@ -108,9 +109,13 @@ class TestPostgresRAG(unittest.TestCase):
                     envios = []
                     def transporte_anthropic(solicitud, timeout):
                         payload = json.loads(solicitud.data)
-                        entrada = json.loads(payload["messages"][0]["content"])
-                        envios.append(entrada["evidencia_no_confiable"])
-                        e = entrada["evidencia_no_confiable"][0]
+                        entrada = ElementTree.fromstring(payload["messages"][0]["content"])
+                        documento = entrada.find("./retrieved_documents/document")
+                        pagina = documento.find("page")
+                        e = {"documento_id": int(documento.attrib["id"]),
+                             "pagina": int(pagina.attrib["number"]), "fragmento": pagina.text,
+                             "sha256": documento.attrib["sha256"]}
+                        envios.append(e)
                         salida = {"respuesta": "Existe una cláusula.",
                                   "citas": [{"documento_id": e["documento_id"], "pagina": e["pagina"],
                                              "fragmento": e["fragmento"], "sha256": e["sha256"]}]}
@@ -160,12 +165,19 @@ class TestPostgresRAG(unittest.TestCase):
                 identificador = repo.guardar(**datos)
                 self.assertEqual(repo.guardar(**datos), identificador)
                 self.assertEqual(conn.exec_driver_sql("SELECT count(*) FROM fragmentos_rag").scalar_one(), 1)
+                self.assertEqual(conn.exec_driver_sql("SELECT clasificacion FROM documentos WHERE id = %s",
+                                                     (identificador,)).scalar_one(), "reservado")
                 self.assertEqual(repo.buscar(vector=vector, rol="solicitante", limite=5), [])
+                self.assertEqual(repo.buscar(vector=vector, rol="comprador", limite=5), [])
+                self.assertEqual(repo.buscar(vector=vector, rol="responsable", limite=5)[0].documento_id,
+                                 identificador)
+                conn.exec_driver_sql("UPDATE documentos SET clasificacion = 'publico' WHERE id = %s", (identificador,))
                 resultado = repo.buscar(vector=vector, rol="comprador", limite=5)
                 self.assertEqual([(r.documento_id, r.pagina, r.texto) for r in resultado],
                                  [(identificador, 1, "Texto reservado")])
                 self.assertEqual(repo.buscar(vector=vector, rol="responsable", limite=5)[0].documento_id,
                                  identificador)
+                conn.exec_driver_sql("UPDATE documentos SET clasificacion = 'reservado' WHERE id = %s", (identificador,))
                 contratos = ContratosPostgres(sesiones)
                 valor = ContratoExtraido("Proveedor A", None, None, None, None, None, False, None,
                                         {"proveedor": Evidencia(identificador, 1, "Proveedor A", doc.huella)})
@@ -173,12 +185,29 @@ class TestPostgresRAG(unittest.TestCase):
                 fila_contrato = conn.exec_driver_sql("SELECT proveedor, estado_revision FROM contratos_extraidos").one()
                 self.assertEqual((fila_contrato.proveedor, fila_contrato.estado_revision), ("Proveedor A", "pendiente"))
                 politica = dict(actor=actor, tipo="politica", nombre="politica.pdf", huella="b" * 64,
-                                ruta="politicas/b.pdf", fragmentos=[Fragmento(1, 0, "Política", vector)])
+                                ruta="politicas/b.pdf", fragmentos=[Fragmento(1, 0, "Política B45219876", vector)])
                 politica_id = repo.guardar(**politica)
                 self.assertEqual(repo.buscar(vector=vector, rol="solicitante", limite=5), [])
-                conn.exec_driver_sql("UPDATE documentos SET clasificacion = 'publico'")
+                lexical = repo.buscar(vector=vector, consulta="B45", rol="responsable", limite=1)
+                self.assertEqual(lexical[0].documento_id, politica_id)
+                self.assertNotIn(politica_id, [r.documento_id for r in repo.buscar(
+                    vector=vector, consulta="B45", rol="comprador", limite=5)])
+                conn.exec_driver_sql("UPDATE documentos SET estado = 'cargado' WHERE id = %s", (politica_id,))
+                self.assertNotIn(politica_id, [r.documento_id for r in repo.buscar(
+                    vector=vector, consulta="B45", rol="responsable", limite=5)])
+                conn.exec_driver_sql("UPDATE documentos SET estado = 'indexado' WHERE id = %s", (politica_id,))
+                conn.exec_driver_sql("UPDATE documentos SET clasificacion = 'publico' WHERE id = %s", (politica_id,))
                 visibles = repo.buscar(vector=vector, rol="solicitante", limite=5)
-                self.assertEqual([(r.documento_id, r.texto) for r in visibles], [(politica_id, "Política")])
+                self.assertEqual([(r.documento_id, r.texto) for r in visibles], [(politica_id, "Política B45219876")])
+                proveedor = dict(actor=actor, tipo="politica", nombre="proveedor.pdf", huella="c" * 64,
+                                 ruta="politicas/proveedor.pdf", fragmentos=[Fragmento(
+                                     1, 0, "Transportes Ribera del Tajo, S.L., CIF B45219876", vector)])
+                proveedor_id = repo.guardar(**proveedor)
+                conn.exec_driver_sql("UPDATE documentos SET clasificacion = 'publico' WHERE id = %s", (proveedor_id,))
+                encontrados = repo.buscar(vector=vector, consulta="CIF Transportes Ribera B45",
+                                          rol="solicitante", limite=5)
+                self.assertIn(proveedor_id, [r.documento_id for r in encontrados])
+                self.assertTrue(any("B45219876" in r.texto for r in encontrados))
                 conversaciones = ConversacionesPostgres(sesiones)
                 conversacion_id = conversaciones.guardar("E-05", local.email, "¿Qué indica?", "Política",
                                                         [Evidencia(politica_id, 1, "Política", "b" * 64)])

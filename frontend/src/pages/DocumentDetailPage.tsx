@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import type { PdfCitationTarget } from '../components/documents/PdfViewer'
 import { PageFrame } from '../components/layout/PageFrame'
 import {
   DocumentsApiError,
@@ -13,12 +14,17 @@ import {
 } from '../services/documents-api'
 import { useAuthStore } from '../stores/auth-store'
 
+const PdfViewer = lazy(() => import('../components/documents/PdfViewer').then(({ PdfViewer: viewer }) => ({ default: viewer })))
+
 export function DocumentDetailPage() {
-  const { documentId } = useParams()
+  const { documentId, contractId } = useParams()
+  const selectedDocumentId = documentId ?? contractId
   const location = useLocation()
   const accessToken = useAuthStore((state) => state.accessToken)
   const user = useAuthStore((state) => state.user)
-  const initialDocument = (location.state as { document?: DocumentRecord } | null)?.document
+  const navigationState = location.state as { document?: DocumentRecord; citation?: PdfCitationTarget } | null
+  const initialDocument = navigationState?.document
+  const citationTarget = navigationState?.citation
   const [document, setDocument] = useState<DocumentRecord | undefined>(initialDocument)
   const [isLoading, setIsLoading] = useState(!initialDocument)
   const [error, setError] = useState<string | null>(null)
@@ -28,8 +34,10 @@ export function DocumentDetailPage() {
   )
   const [action, setAction] = useState<'idle' | 'downloading' | 'indexing' | 'extracting'>('idle')
   const [actionMessage, setActionMessage] = useState<string | null>(null)
-  const numericDocumentId = Number(documentId)
+  const numericDocumentId = Number(selectedDocumentId)
   const canManage = user?.role === 'responsable' && Boolean(accessToken)
+  const canViewDocument = Boolean(accessToken) && user?.role !== 'solicitante'
+  const canViewReservedContractFields = user?.role === 'comprador' || user?.role === 'legal' || user?.role === 'responsable'
 
   useEffect(() => {
     if (!accessToken || !Number.isInteger(numericDocumentId) || numericDocumentId < 1) {
@@ -96,7 +104,7 @@ export function DocumentDetailPage() {
   }
 
   async function handleDownload() {
-    if (!accessToken || !canManage || !Number.isInteger(numericDocumentId) || numericDocumentId < 1 || action !== 'idle') return
+    if (!accessToken || !canViewDocument || !Number.isInteger(numericDocumentId) || numericDocumentId < 1 || action !== 'idle') return
     setAction('downloading')
     setActionMessage(null)
     try {
@@ -134,38 +142,59 @@ export function DocumentDetailPage() {
       actions={(
         <>
           <Link className="button button-ghost" to="/contratos">Volver al catálogo</Link>
-          {canManage ? <button className="button button-secondary" disabled={action !== 'idle' || isLoading} onClick={() => void handleDownload()} type="button">{action === 'downloading' ? 'Descargando…' : 'Descargar PDF'}</button> : null}
+          {canViewDocument ? <button className="button button-secondary" disabled={action !== 'idle' || isLoading} onClick={() => void handleDownload()} type="button">{action === 'downloading' ? 'Descargando…' : 'Descargar PDF'}</button> : null}
           {canManage ? <button className="button button-primary" disabled={action !== 'idle' || isLoading} onClick={() => void handleIndex()} type="button">{action === 'indexing' ? 'Indexando…' : 'Indexar documento'}</button> : null}
           {canManage && document?.type === 'contrato' ? <button className="button button-primary" disabled={action !== 'idle' || isLoading} onClick={() => void handleExtract()} type="button">{action === 'extracting' ? 'Extrayendo…' : extractionStatus === 'available' ? 'Actualizar extracción' : 'Extraer datos'}</button> : null}
         </>
       )}
-      description="Consulta los metadatos del documento seleccionado."
+      description={user?.role === 'solicitante' ? 'Datos contractuales extraídos.' : 'Consulta los datos y el documento original.'}
       eyebrow="Gestión documental"
-      title={document?.name ?? `Documento ${documentId ?? ''}`}
+      title={user?.role === 'solicitante' ? 'Datos del contrato' : document?.name ?? `Documento ${selectedDocumentId ?? ''}`}
     >
       {error ? <div className="feedback feedback-service" role="alert"><p>{error}</p></div> : null}
       {actionMessage ? <div className="feedback feedback-success" role="status"><p>{actionMessage}</p></div> : null}
-      <section className="panel-card document-detail-card">
+      {canViewDocument && Number.isInteger(numericDocumentId) && numericDocumentId > 0 ? (
+        <Suspense fallback={<PdfViewerFallback />}>
+          <PdfViewer accessToken={accessToken} citationTarget={citationTarget} documentId={numericDocumentId} documentName={document?.name} />
+        </Suspense>
+      ) : null}
+      {user?.role !== 'solicitante' ? <section className="panel-card document-detail-card">
         <div className="panel-heading"><div><p className="eyebrow">Documento</p><h2>Ficha documental</h2></div><span className="panel-meta">{isLoading ? 'Cargando…' : 'Disponible'}</span></div>
         <dl className="detail-fields">
-          <div><dt>ID</dt><dd className="mono">{document?.id ?? documentId ?? 'No disponible'}</dd></div>
+          <div><dt>ID</dt><dd className="mono">{document?.id ?? selectedDocumentId ?? 'No disponible'}</dd></div>
           <div><dt>Nombre</dt><dd>{document?.name ?? 'No disponible al recargar la vista'}</dd></div>
           <div><dt>Tipo</dt><dd>{document ? getDocumentTypeLabel(document.type) : 'No disponible'}</dd></div>
           <div><dt>Estado</dt><dd>{document ? <span className={`status-badge ${getDocumentStatusClass(document.status)}`}>{getDocumentStatusLabel(document.status)}</span> : 'No disponible'}</dd></div>
         </dl>
         <div className="demo-notice" role="status">Metadatos disponibles. La descarga, indexación y extracción están disponibles para la cuenta responsable.</div>
-      </section>
-      {document?.type === 'contrato' ? <ContractExtractionPanel extraction={extraction} status={extractionStatus} /> : null}
+      </section> : null}
+      {document?.type === 'contrato' ? <ContractExtractionPanel extraction={extraction} hideReferences={user?.role === 'solicitante'} canViewReservedFields={canViewReservedContractFields} status={extractionStatus} /> : null}
     </PageFrame>
+  )
+}
+
+function PdfViewerFallback() {
+  return (
+    <section aria-live="polite" className="panel-card document-viewer-card">
+      <div className="panel-heading">
+        <div><p className="eyebrow">Documento original</p><h2>Vista previa del PDF</h2></div>
+        <span className="panel-meta">Cargando visor…</span>
+      </div>
+      <div className="document-viewer-state"><span aria-hidden="true" className="document-viewer-spinner" /><strong>Preparando el visor…</strong><p>Estamos cargando el visor del documento.</p></div>
+    </section>
   )
 }
 
 function ContractExtractionPanel({
   extraction,
   status,
+  hideReferences = false,
+  canViewReservedFields = false,
 }: {
   extraction: DocumentExtraction | null
   status: 'idle' | 'loading' | 'available' | 'missing' | 'error'
+  hideReferences?: boolean
+  canViewReservedFields?: boolean
 }) {
   return (
     <section aria-labelledby="contract-extraction-title" className="panel-card extraction-card document-extraction-card">
@@ -179,14 +208,14 @@ function ContractExtractionPanel({
             <ExtractionField label="Proveedor" value={extraction.provider} />
             <ExtractionField label="CIF" value={extraction.cif} mono />
             <ExtractionField label="Objeto" value={extraction.subject} />
-            <ExtractionField label="Importe anual sin IVA" value={formatAmount(extraction.annualAmountWithoutVat)} mono />
+            {canViewReservedFields ? <ExtractionField label="Importe anual sin IVA" value={formatAmount(extraction.annualAmountWithoutVat)} mono /> : null}
             <ExtractionField label="Fecha de inicio" value={extraction.startDate} mono />
             <ExtractionField label="Fecha de fin" value={extraction.endDate} mono />
             <ExtractionField label="Renovación automática" value={formatBoolean(extraction.automaticRenewal)} />
-            <ExtractionField label="Penalizaciones" value={extraction.penalties} />
+            {canViewReservedFields ? <ExtractionField label="Penalizaciones" value={extraction.penalties} /> : null}
           </dl>
           <p className="extraction-review-status">Estado: {extraction.reviewStatus === 'pendiente' ? 'pendiente de revisión humana' : extraction.reviewStatus}</p>
-          {Object.keys(extraction.references).length > 0 ? (
+          {!hideReferences && Object.keys(extraction.references).length > 0 ? (
             <div className="extraction-evidence">
               <p className="eyebrow">Evidencias</p>
               <ul>
